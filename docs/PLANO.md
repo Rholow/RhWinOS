@@ -78,15 +78,18 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
 - [x] Revisão do Prompt 2: backup do pendrive copiado já na instalação (o pendrive pode sair no 1º boot),
       código 0x8A150014 da winget não conta como ok, NVIDIA App com opções silenciosas conhecidas, Killer só
       SoftwareComponent, detecção de instalador também em UTF-16.
-- [ ] Build real `fonte=drive` com o Prompt 2: run **51986103516** (commit 5fe7664, push no `main`).
-      Os runs 51980425948 / 51985611975 / 51985962512 foram cancelados pelos pushes seguintes (combinado).
+- [x] Build real `fonte=drive` com o Prompt 2: run 51986103516 (commit 5fe7664) **sucesso** em ~1h24.
+      3 edições (Home, Home SL, Pro); .NET 3.5 ligado e StepsRecorder/IE/MathRecognizer removidos nas 3;
+      install.esd 5,25 GB. **Release publicado: `v20261226-7`**
+      https://github.com/Rholow/RhWinOS/releases/tag/v20261226-7
+      ISO `RhWinOS-Generico_20261226.iso` = 6,08 GB (6.524.590.080 bytes), 4 partes, SHA256
+      979B8EF77EB4928FDB345B94F8C356C3E87051796508DF7F6C5EA2C7A57E2A82.
 
 ## Próximo passo
-1. Acompanhar o build real do push do Prompt 2; se falhar, ler o log do job, corrigir e dar push de novo
-   (ou disparar: `gh api -X POST repos/Rholow/RhWinOS/actions/workflows/469370311/dispatches -f ref=main -f 'inputs[fonte]=drive'`).
-2. Conferir o Release (partes, JUNTAR.bat, LEIA-ME, SHA256SUMS) e o tamanho da ISO.
-3. Rholow faz o teste final (`docs/TESTE_FINAL.md`).
+1. Rholow faz o teste final (`docs/TESTE_FINAL.md`) com o Release `v20261226-7`.
+2. Apagar o rascunho `validacao-2` na página de Releases (esta sessão não pode apagar Releases).
+3. Corrigir o que der ❌ no Verificar (mandar `C:\RhWinOS\logs`); cada push no `main` gera um Release novo.
 
 ## Histórico
 - 2026-12-26: projeto criado do zero (repositório só tinha README).
-- 2026-12-26: Prompt 2 — kit AllyOS - PC trazido e adaptado a PC genérico.
+- 2026-12-26: Prompt 2 — kit AllyOS - PC trazido e adaptado a PC genérico. Release `v20261226-7` (6,08 GB).
