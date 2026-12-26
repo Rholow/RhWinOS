@@ -70,8 +70,11 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
       `RhWinOS.winhance`, `LosslessScaling-Settings.xml`; `Config.psd1`, `PrimeiroBoot`, `Manter`, `Instalar`,
       `Verificar`, `Build-ISO` (.NET 3.5 offline, remoção de recursos, Binary no registro, pasta MinhasConfiguracoes),
       `Resolver-Drivers` (NVIDIA App de reserva) e LEIA-ME atualizados. Sintaxe conferida (0 erros), BOM conferido.
-- [ ] Validação `fonte=avaliacao` (run 51976496525, código do Prompt 1, ramo `claude/dreamy-wright-9nq5q2`).
-      Depois apagar o Release rascunho `validacao-*`.
+- [x] Validação `fonte=avaliacao` (run 51976496525, código do Prompt 1): **sucesso** de ponta a ponta
+      (download, edição, apps removidos, serviços, registro, boot.wim, ESD, oscdimg, partes, Release rascunho).
+      ISO de teste 5,99 GB; etapa "Montar a ISO" levou 1h15 (a exportação para ESD sozinha ~55 min por edição).
+- [ ] Apagar o Release rascunho `validacao-2` (esta sessão não tem permissão para apagar Releases: apagar pela
+      página de Releases do GitHub).
 - [x] Revisão do Prompt 2: backup do pendrive copiado já na instalação (o pendrive pode sair no 1º boot),
       código 0x8A150014 da winget não conta como ok, NVIDIA App com opções silenciosas conhecidas, Killer só
       SoftwareComponent, detecção de instalador também em UTF-16.
