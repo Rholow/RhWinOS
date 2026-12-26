@@ -54,3 +54,14 @@ $json = $dados | ConvertTo-Json -Depth 5
 [IO.File]::WriteAllText((Join-Path $Saida 'drivers.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
 Write-Host 'Endereços de driver guardados na ISO (reserva):'
 Write-Host $json
+
+# NVIDIA App (so entra em PC com placa NVIDIA): link oficial de reserva
+$nvApp = ''
+try {
+    $t = (Invoke-WebRequest -Uri 'https://www.nvidia.com/en-us/software/nvidia-app/' -UserAgent $UA -TimeoutSec 60 -ErrorAction Stop).Content
+    $m = [regex]::Match($t, 'https://us\.download\.nvidia\.com/nvapp/client/[\d.]+/x64/NVIDIA_app_v[\d.]+_x64\.exe')
+    if ($m.Success) { $nvApp = $m.Value }
+} catch { Write-Host "Aviso: página do NVIDIA App indisponível: $($_.Exception.Message)" }
+$apps = [ordered]@{ geradoEm = $dados.geradoEm; NvidiaApp = $nvApp } | ConvertTo-Json
+[IO.File]::WriteAllText((Join-Path $Saida 'apps.json'), $apps, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host "NVIDIA App (reserva): $nvApp"

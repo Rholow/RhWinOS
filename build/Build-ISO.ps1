@@ -247,6 +247,7 @@ function Set-RegistroOffline([string]$Cs) {
         switch ($i.Tipo) {
             'DWord'   { $r = Reg @('add', $k, '/v', $i.Nome, '/t', 'REG_DWORD', '/d', ([string]$i.Valor), '/f') }
             'String'  { $r = Reg @('add', $k, '/v', $i.Nome, '/t', 'REG_SZ', '/d', ([string]$i.Valor), '/f') }
+            'Binary'  { $r = Reg @('add', $k, '/v', $i.Nome, '/t', 'REG_BINARY', '/d', ([string]$i.Valor), '/f') }
             'Remover' { $null = Reg @('delete', $k, '/v', $i.Nome, '/f'); $r = 0 }
         }
         if ($r -ne 0) { Write-Host "::warning::Falha ao gravar $k\$($i.Nome)" }
@@ -276,6 +277,33 @@ function Dismount-Colmeias([string[]]$Nomes = @('RH_SOFT', 'RH_SYS', 'RH_USER'))
     }
 }
 
+function Enable-NetFx3Offline {
+    # .NET 3.5 (jogos antigos) ligado direto na imagem, com os arquivos da propria ISO
+    $sxs = Join-Path $src 'sxs'
+    if (-not (Test-Path $sxs)) { Write-Host '::warning::sources\sxs não existe: o .NET 3.5 será ligado no 1º boot.'; return }
+    $ErrorActionPreference = 'Continue'
+    & dism.exe /English "/Image:$Mnt" /Enable-Feature /FeatureName:NetFx3 /All /LimitAccess "/Source:$sxs" 2>&1 | Select-Object -Last 3 | Out-Host
+    $c = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($c -eq 0 -or $c -eq 3010) { Write-Host '  .NET 3.5 ligado na imagem' } else { Write-Host "::warning::.NET 3.5 offline falhou (código $c); o 1º boot liga." }
+}
+
+function Remove-CapacidadesOffline {
+    $ErrorActionPreference = 'Continue'
+    $txt = (& dism.exe /English "/Image:$Mnt" /Get-Capabilities 2>&1) -join "`n"
+    $caps = @([regex]::Matches($txt, '(?m)^Capability Identity : (\S+)\s*\r?\nState : Installed') | ForEach-Object { $_.Groups[1].Value })
+    foreach ($cap in $caps) {
+        foreach ($pad in $Cfg.CapacidadesRemover) {
+            if ($cap.StartsWith("$pad~", [StringComparison]::OrdinalIgnoreCase)) {
+                $null = & dism.exe /English "/Image:$Mnt" /Remove-Capability "/CapabilityName:$cap" 2>&1
+                Write-Host ("  recurso removido: {0} (código {1})" -f $cap, $LASTEXITCODE)
+                break
+            }
+        }
+    }
+    $ErrorActionPreference = 'Stop'
+}
+
 function Remove-AppsOffline {
     $ErrorActionPreference = 'Continue'
     $txt = (& dism.exe /English "/Image:$Mnt" /Get-ProvisionedAppxPackages 2>&1) -join "`n"
@@ -303,6 +331,8 @@ foreach ($ed in $edicoes) {
         New-Item -ItemType Directory -Path $desk -Force | Out-Null
         Copy-Item "$Carga\Verificar.ps1" "$desk\Verificar.ps1" -Force
         Remove-AppsOffline
+        Remove-CapacidadesOffline
+        Enable-NetFx3Offline
         Mount-Colmeias; $colmeias = $true
         $sel = (& reg.exe query 'HKLM\RH_SYS\Select' /v Current 2>&1) -join ' '
         $n = 1
@@ -373,6 +403,19 @@ Get-ChildItem $src -Filter 'install.*' | Select-Object Name, @{ n = 'GB'; e = { 
 # ---------------------------------------------------------------------
 Etapa 'autounattend.xml e ISO (oscdimg)'
 Copy-Item (Join-Path $Repo 'iso\autounattend.xml') (Join-Path $IsoDir 'autounattend.xml') -Force
+# pasta para o backup "Exportar minhas configuracoes": o 1o boot restaura sozinho o .zip que estiver aqui
+$mc = Join-Path $IsoDir 'MinhasConfiguracoes'
+New-Item -ItemType Directory -Path $mc -Force | Out-Null
+Set-Content -Path (Join-Path $mc 'LEIA-ME.txt') -Encoding UTF8 -Value @(
+    'RhWinOS - MinhasConfiguracoes'
+    ''
+    'Coloque aqui (nesta pasta do pendrive) o .zip criado pelo atalho'
+    '"Exportar minhas configurações" (RhWinOS-MinhasConfiguracoes_*.zip ou AllyOS-MinhasConfiguracoes*.zip).'
+    'No 1º boot o RhWinOS restaura sozinho: Wi-Fi, Lossless Scaling, seus apps (winget),'
+    'placa de vídeo por jogo, tema e papel de parede.'
+    ''
+    'O .zip tem as senhas do Wi-Fi: ele fica só no seu pendrive, nunca vai para a ISO publicada.'
+)
 $etfs = Join-Path $IsoDir 'boot\etfsboot.com'
 $efi = Join-Path $IsoDir 'efi\microsoft\boot\efisys.bin'
 if (-not (Test-Path $etfs) -or -not (Test-Path $efi)) { Erro 'Arquivos de boot (etfsboot.com / efisys.bin) não encontrados.' }

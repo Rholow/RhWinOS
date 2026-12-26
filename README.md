@@ -15,6 +15,17 @@ em [Releases](../../releases) dividida em partes de 1,9 GB, com `JUNTAR.bat` e `
 - Energia: processador no máximo 90% (tomada e bateria) em todos os planos, Alto desempenho ativo.
 - Modo de Jogo, Agendamento de GPU, VRR ligados; Game DVR desligado; telemetria mínima.
 - App Xbox + Gaming Services (winget) e Modo Xbox com o app Xbox como inicial (sem entrar sozinho).
+- Tudo do kit AllyOS - PC, adaptado a PC genérico:
+  - componentes dos jogos: Visual C++ 2005-2022, DirectX legado, .NET 3.5/6/8/9/10, XNA, OpenAL, Steam na bandeja;
+  - VBS/HVCI, Controle Inteligente de Aplicativos e FTH desligados; Defender sem escanear pastas de jogos e com ~20% de CPU;
+    tela cheia sem bordas otimizada, VRR, cache de shaders protegido, animações off, 21 tarefas de fundo off, TRIM,
+    WinSxS limpo, armazenamento reservado off;
+  - tela na maior taxa de atualização; jogos na placa dedicada quando há duas;
+  - Winhance (+ `RhWinOS.winhance` revisado), HelixSR, SCSKiller (onde a placa suporta), Lossless Scaling com alvo = Hz da tela,
+    NVIDIA App só com NVIDIA;
+  - ponto de restauração no fim do 1º boot e semanal, atualização semanal dos apps na tomada, limpeza semanal do SSD,
+    sem reinício do Windows Update entre 8h e 2h, otimizações reaplicadas depois de atualização grande;
+  - pasta **RhWinOS - Ajustes** com os atalhos do kit; backup **MinhasConfiguracoes** restaurado sozinho do pendrive.
 - `Verificar RhWinOS` na área de trabalho com ✅/❌ de cada item.
 
 ## Gerar a ISO

@@ -2,7 +2,7 @@
     # =====================================================================
     # RhWinOS - configuracao unica (usada na montagem da ISO e no PC)
     # Raiz 'HKLM' ou 'HKCU'. Chave sem o prefixo da raiz.
-    # Tipo: DWord | String | Remover
+    # Tipo: DWord | String | Binary (hex sem espacos) | Remover
     # =====================================================================
 
     Versao = 'RhWinOS Generico'
@@ -127,6 +127,45 @@
         # Scripts locais do RhWinOS podem rodar
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\PowerShell\1\ShellIds\Microsoft.PowerShell'; Nome = 'ExecutionPolicy'; Tipo = 'String'; Valor = 'RemoteSigned' }
 
+        # ---- Kit AllyOS (Prompt 2): desempenho ----
+        # VBS + Integridade de Memoria (HVCI) desligados: 5 a 15% de FPS em varios jogos
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard'; Nome = 'EnableVirtualizationBasedSecurity'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; Nome = 'Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; Nome = 'EnableVirtualizationBasedSecurity'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; Nome = 'HypervisorEnforcedCodeIntegrity'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\Lsa'; Nome = 'LsaCfgFlags'; Tipo = 'DWord'; Valor = 0 }
+        # Controle Inteligente de Aplicativos desligado (bloqueia mods, HelixSR, SCSKiller). Defender continua.
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\CI\Policy'; Nome = 'VerifiedAndReputablePolicyState'; Tipo = 'DWord'; Valor = 0 }
+        # Fault Tolerant Heap desligado: jogo que travou uma vez nao fica lento para sempre
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\FTH'; Nome = 'Enabled'; Tipo = 'DWord'; Valor = 0 }
+        # Cache de shaders protegido da limpeza automatica do Windows (Sensor de Armazenamento / Limpeza de Disco)
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\D3D Shader Cache'; Nome = 'Autorun'; Tipo = 'DWord'; Valor = 0 }
+        # Armazenamento reservado liberado (~7 GB)
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager'; Nome = 'ShippedWithReserves'; Tipo = 'DWord'; Valor = 0 }
+        # Caminhos longos (mods, jogos com pastas fundas)
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\FileSystem'; Nome = 'LongPathsEnabled'; Tipo = 'DWord'; Valor = 1 }
+        # Prioridade de jogos (MMCSS)
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Nome = 'SystemResponsiveness'; Tipo = 'DWord'; Valor = 10 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Nome = 'NetworkThrottlingIndex'; Tipo = 'DWord'; Valor = '0xffffffff' }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'; Nome = 'GPU Priority'; Tipo = 'DWord'; Valor = 8 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'; Nome = 'Priority'; Tipo = 'DWord'; Valor = 6 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'; Nome = 'Scheduling Category'; Tipo = 'String'; Valor = 'High' }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'; Nome = 'SFIO Priority'; Tipo = 'String'; Valor = 'High' }
+        # Sem reinicio surpresa: o Windows Update nunca reinicia entre 8h e 2h, nem com alguem logado
+        # (o Windows Update continua ligado e baixando normalmente)
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nome = 'SetActiveHours'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nome = 'ActiveHoursStart'; Tipo = 'DWord'; Valor = 8 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nome = 'ActiveHoursEnd'; Tipo = 'DWord'; Valor = 2 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; Nome = 'NoAutoRebootWithLoggedOnUsers'; Tipo = 'DWord'; Valor = 1 }
+        # Limpeza semanal do SSD pelo Sensor de Armazenamento: temporarios, lixeira > 30 dias, Downloads NUNCA
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'AllowStorageSenseGlobal'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseGlobalCadence'; Tipo = 'DWord'; Valor = 7 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'AllowStorageSenseTemporaryFilesCleanup'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseRecycleBinCleanupThreshold'; Tipo = 'DWord'; Valor = 30 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseDownloadsCleanupThreshold'; Tipo = 'DWord'; Valor = 0 }
+        # Pontos de restauracao: permite criar mais de um por dia (o semanal e o "RhWinOS pronto")
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'; Nome = 'SystemRestorePointCreationFrequency'; Tipo = 'DWord'; Valor = 0 }
+
         # ---- Usuario (perfil padrao + usuario atual) ----
         # Modo de Jogo ligado
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\GameBar'; Nome = 'AutoGameModeEnabled'; Tipo = 'DWord'; Valor = 1 }
@@ -157,6 +196,123 @@
         # Apps de inicializacao inuteis: sem instalador do OneDrive no login
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Run'; Nome = 'OneDriveSetup'; Tipo = 'Remover' }
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Run'; Nome = 'OneDrive'; Tipo = 'Remover' }
+        # Apps de inicializacao sem atraso
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize'; Nome = 'StartupDelayInMSec'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize'; Nome = 'WaitForIdleState'; Tipo = 'DWord'; Valor = 0 }
+
+        # ---- Kit AllyOS (Prompt 2): tela cheia e animacoes ----
+        # Tela cheia vira sem bordas por baixo (otimizacoes de tela cheia LIGADAS: alt-tab rapido, overlays ok)
+        @{ Raiz = 'HKCU'; Chave = 'System\GameConfigStore'; Nome = 'GameDVR_FSEBehaviorMode'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'System\GameConfigStore'; Nome = 'GameDVR_HonorUserFSEBehaviorMode'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'System\GameConfigStore'; Nome = 'GameDVR_DXGIHonorFSEWindowsCompatible'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'System\GameConfigStore'; Nome = 'GameDVR_EFSEFeatureFlags'; Tipo = 'DWord'; Valor = 0 }
+        # Animacoes de janela desligadas (efeitos visuais "melhor desempenho", mantendo fonte suave,
+        # miniaturas, selecao translucida e arrastar janela inteira)
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects'; Nome = 'VisualFXSetting'; Tipo = 'DWord'; Valor = 3 }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'UserPreferencesMask'; Tipo = 'Binary'; Valor = '9012038010000000' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop\WindowMetrics'; Nome = 'MinAnimate'; Tipo = 'String'; Valor = '0' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'MenuShowDelay'; Tipo = 'String'; Valor = '0' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'DragFullWindows'; Tipo = 'String'; Valor = '1' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'FontSmoothing'; Tipo = 'String'; Valor = '2' }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'TaskbarAnimations'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'ListviewShadow'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'ListviewAlphaSelect'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'IconsOnly'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\DWM'; Nome = 'EnableAeroPeek'; Tipo = 'DWord'; Valor = 0 }
+    )
+
+    # ---- Kit AllyOS (Prompt 2): 20 tarefas de fundo desligadas ----
+    # (so as tarefas; o servico Agendador de Tarefas continua intocado)
+    TarefasDesligar = @(
+        '\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser'
+        '\Microsoft\Windows\Application Experience\ProgramDataUpdater'
+        '\Microsoft\Windows\Application Experience\MareBackup'
+        '\Microsoft\Windows\Application Experience\StartupAppTask'
+        '\Microsoft\Windows\Application Experience\PcaPatchDbTask'
+        '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator'
+        '\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip'
+        '\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector'
+        '\Microsoft\Windows\DiskFootprint\Diagnostics'
+        '\Microsoft\Windows\Feedback\Siuf\DmClient'
+        '\Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload'
+        '\Microsoft\Windows\Windows Error Reporting\QueueReporting'
+        '\Microsoft\Windows\Autochk\Proxy'
+        '\Microsoft\Windows\Maps\MapsUpdateTask'
+        '\Microsoft\Windows\Maps\MapsToastTask'
+        '\Microsoft\Windows\Shell\FamilySafetyMonitor'
+        '\Microsoft\Windows\Shell\FamilySafetyRefreshTask'
+        '\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem'
+        '\Microsoft\Windows\Maintenance\WinSAT'
+        '\Microsoft\Windows\PI\Sqm-Tasks'
+        '\Microsoft\Windows\Device Information\Device'
+    )
+
+    # ---- Kit AllyOS (Prompt 2): componentes que os jogos precisam (winget) ----
+    # Arquivo = arquivo/pasta que prova que esta instalado (Verificar). .NET 3.5 vem ligado na imagem.
+    Componentes = @(
+        @{ Id = 'Microsoft.VCRedist.2005.x86';   Nome = 'Visual C++ 2005 (x86)';      Prova = '(?i)Visual C\+\+ 2005 Redistributable$' }
+        @{ Id = 'Microsoft.VCRedist.2005.x64';   Nome = 'Visual C++ 2005 (x64)';      Prova = '(?i)Visual C\+\+ 2005 Redistributable \(x64\)' }
+        @{ Id = 'Microsoft.VCRedist.2008.x86';   Nome = 'Visual C++ 2008 (x86)';      Prova = '(?i)Visual C\+\+ 2008 Redistributable - x86' }
+        @{ Id = 'Microsoft.VCRedist.2008.x64';   Nome = 'Visual C++ 2008 (x64)';      Prova = '(?i)Visual C\+\+ 2008 Redistributable - x64' }
+        @{ Id = 'Microsoft.VCRedist.2010.x86';   Nome = 'Visual C++ 2010 (x86)';      Prova = '(?i)Visual C\+\+ 2010 .*x86 Redistributable' }
+        @{ Id = 'Microsoft.VCRedist.2010.x64';   Nome = 'Visual C++ 2010 (x64)';      Prova = '(?i)Visual C\+\+ 2010 .*x64 Redistributable' }
+        @{ Id = 'Microsoft.VCRedist.2012.x86';   Nome = 'Visual C++ 2012 (x86)';      Prova = '(?i)Visual C\+\+ 2012 Redistributable \(x86\)' }
+        @{ Id = 'Microsoft.VCRedist.2012.x64';   Nome = 'Visual C++ 2012 (x64)';      Prova = '(?i)Visual C\+\+ 2012 Redistributable \(x64\)' }
+        @{ Id = 'Microsoft.VCRedist.2013.x86';   Nome = 'Visual C++ 2013 (x86)';      Prova = '(?i)Visual C\+\+ 2013 Redistributable \(x86\)' }
+        @{ Id = 'Microsoft.VCRedist.2013.x64';   Nome = 'Visual C++ 2013 (x64)';      Prova = '(?i)Visual C\+\+ 2013 Redistributable \(x64\)' }
+        @{ Id = 'Microsoft.VCRedist.2015+.x86';  Nome = 'Visual C++ 2015-2022 (x86)'; Prova = '(?i)Visual C\+\+ 20(15|17|19|22).*Redistributable \(x86\)' }
+        @{ Id = 'Microsoft.VCRedist.2015+.x64';  Nome = 'Visual C++ 2015-2022 (x64)'; Prova = '(?i)Visual C\+\+ 20(15|17|19|22).*Redistributable \(x64\)' }
+        @{ Id = 'Microsoft.DirectX';             Nome = 'DirectX legado (9/10/11)';   Arquivo = 'System32\d3dx9_43.dll' }
+        @{ Id = 'Microsoft.XNARedist';           Nome = 'XNA Framework 4.0';          Prova = '(?i)XNA Framework Redistributable' }
+        @{ Id = 'Microsoft.DotNet.DesktopRuntime.6';  Nome = '.NET 6 (Desktop)';       DotNet = '6' }
+        @{ Id = 'Microsoft.DotNet.DesktopRuntime.8';  Nome = '.NET 8 (Desktop)';       DotNet = '8' }
+        @{ Id = 'Microsoft.DotNet.DesktopRuntime.9';  Nome = '.NET 9 (Desktop)';       DotNet = '9' }
+        @{ Id = 'Microsoft.DotNet.DesktopRuntime.10'; Nome = '.NET 10 (Desktop)';      DotNet = '10' }
+        @{ Id = 'CreativeTechnology.OpenAL';     Nome = 'OpenAL';                     Arquivo = 'System32\OpenAL32.dll' }
+        @{ Id = 'Valve.Steam';                   Nome = 'Steam';                      Prova = '(?i)^Steam$' }
+        @{ Id = '7zip.7zip';                     Nome = '7-Zip';                      Prova = '(?i)^7-Zip' }
+    )
+
+    # Apps da Microsoft Store (winget, fonte msstore). Pacote = nome do pacote Appx (Verificar)
+    Loja = @(
+        @{ Id = '9MV0B5HZVK9Z'; Nome = 'Xbox';                   Pacote = 'Microsoft.GamingApp' }
+        @{ Id = '9MWPM2CQNLHN'; Nome = 'Gaming Services';        Pacote = 'Microsoft.GamingServices' }
+        @{ Id = '9WZDNCRD1HKW'; Nome = 'Xbox Identity Provider'; Pacote = 'Microsoft.XboxIdentityProvider' }
+        @{ Id = '9NZKPSTSNW4P'; Nome = 'Xbox Game Bar';          Pacote = 'Microsoft.XboxGamingOverlay' }
+    )
+
+    # Apps do kit (baixados do site/GitHub oficial no 1o boot). Nunca Winhanced.
+    #   Winhance  : otimizador (memstechtips) + configuracao RhWinOS.winhance pronta
+    #   HelixSR   : upscaler (ativado por jogo) - placas NVIDIA, AMD ou Intel Arc
+    #   SCSKiller : pre-compila shaders - so NVIDIA e AMD (nao suporta Intel)
+    #   NvidiaApp : so se tiver placa NVIDIA
+    Apps = @{
+        Winhance  = @{ Repo = 'memstechtips/Winhance';    Winget = 'memstechtips.Winhance';    Asset = '(?i)winhance.*(installer|setup).*\.exe$' }
+        HelixSR   = @{ Repo = 'lonewolf0622/HelixSR';     Winget = '';                         Asset = '(?i)(desktop|setup|install).*\.exe$|helixsr[^/]*\.exe$'; Zip = '(?i)^helixsr-[\d.]+\.zip$' }
+        SCSKiller = @{ Repo = 'BlueHeisenberg/SCSKiller'; Winget = 'BlueHeisenberg.SCSKiller'; Asset = '(?i)^scskiller-setup\.exe$'; Zip = '(?i)scskiller-[\d.]+-portable\.zip$' }
+    }
+
+    # Pastas de jogos que o Defender nao escaneia (a Steam e procurada tambem nas bibliotecas extras)
+    PastasJogos = @(
+        '%ProgramFiles(x86)%\Steam\steamapps\common'
+        '%ProgramFiles%\Epic Games'
+        '%ProgramFiles(x86)%\GOG Galaxy\Games'
+        '%ProgramFiles%\EA Games'
+        '%ProgramFiles%\Ubisoft\Ubisoft Game Launcher\games'
+        '?:\XboxGames'
+        '?:\SteamLibrary\steamapps\common'
+    )
+
+    # Lossless Scaling (comprado na Steam pelo Rholow): so a configuracao pronta + instalacao 1 clique
+    LosslessAppId = 993090
+
+    # Recursos opcionais removidos da imagem (Windows Hello / biometria fica)
+    CapacidadesRemover = @(
+        'Browser.InternetExplorer'
+        'MathRecognizer'
+        'Microsoft.Windows.WordPad'
+        'App.StepsRecorder'
+        'App.Support.QuickAssist'
     )
 
     # Apps pre-instalados removidos da imagem (escritorio/empresa/propaganda).
@@ -189,8 +345,20 @@
         'Microsoft.YourPhone'
         'Microsoft.Copilot'
         'Microsoft.LinkedIn'
+        # do kit AllyOS
+        'Microsoft.MicrosoftSolitaireCollection'
+        'Microsoft.WindowsAlarms'
+        'Microsoft.WindowsSoundRecorder'
+        'Microsoft.ZuneMusic'
+        'Microsoft.ZuneVideo'
+        'Microsoft.Windows.Ai.Copilot.Provider'
+        'MicrosoftWindows.Client.WebExperience'
     )
 
-    # Fabricantes cujos drivers/apps nao podem existir no sistema
-    FabricantesProibidos = '(?i)\b(asus|asustek|acer|armoury)\b'
+    # Fabricantes cujos drivers/apps nao podem existir no sistema (Acer inclui NitroSense)
+    FabricantesProibidos = '(?i)\b(asus|asustek|acer|armoury|nitrosense)\b'
+
+    # Pacote Killer (servicos, Control Center, Intelligence Center): fora. O driver do Wi-Fi/cabo fica.
+    KillerServicos = @('Killer Network Service', 'Killer Analytics Service', 'KNDBWM', 'KAPSService', 'KillerSmartphoneSignalService', 'Killer Wifi Optimization Service')
+    KillerProibido = '(?i)rivet ?networks|\bkiller\b.*\b(network|networking|control center|intelligence center|performance suite|analytics|smart ?ap|dashboard|wireless|ethernet|xtend)\b'
 }

@@ -45,6 +45,10 @@ Pendrive de 16 GB ou mais. TUDO que estiver nele será apagado.
    DESMARQUE TODAS as opções e clique em OK.
    O RhWinOS já faz tudo isso sozinho.
 7. Confirme o aviso de que o pendrive será apagado e espere aparecer PRONTO.
+8. (Opcional) Tem um backup do "Exportar minhas configurações" (RhWinOS ou
+   AllyOS)? Copie o .zip para a pasta MinhasConfiguracoes do pendrive.
+   O 1º boot restaura sozinho: Wi-Fi, Lossless Scaling, seus apps,
+   placa de vídeo por jogo, tema e papel de parede.
 
 
 3) DAR BOOT E INSTALAR
@@ -76,14 +80,38 @@ desligue o Secure Boot na BIOS só para instalar e ligue de novo depois.
 4) PRIMEIRO BOOT
 ----------------
 - Abre sozinha a janela "RhWinOS - preparando o sistema". Não feche.
-- Se pedir, conecte o Wi-Fi ou o cabo de rede. Ela baixa sozinha:
+  Leva de 10 a 40 minutos; a tela fica acesa enquanto isso.
+- Se pedir, conecte o Wi-Fi ou o cabo de rede. Ela baixa e instala sozinha:
     * o driver oficial da placa de vídeo (Intel, AMD ou NVIDIA),
       descoberto pelo ID do hardware;
-    * o app Xbox e o Gaming Services (pela winget).
+    * os componentes dos jogos: Visual C++ 2005-2022, DirectX legado,
+      .NET 3.5/6/8/9/10, XNA, OpenAL, Steam (na bandeja) e 7-Zip;
+    * Xbox, Gaming Services, Xbox Identity Provider e Game Bar;
+    * Winhance, HelixSR e SCSKiller (onde a placa suporta) e o
+      NVIDIA App (só em PC com NVIDIA).
 - Sem internet? Ela tenta de novo no próximo login.
-- No fim ela pergunta se pode reiniciar.
+- No fim ela cria o ponto de restauração "RhWinOS pronto (tudo
+  configurado)" e pergunta se pode reiniciar.
 - Depois abra "Verificar RhWinOS" na área de trabalho:
   cada item aparece com ✅ (ok) ou ❌ (problema).
+  Muitos ❌? Use "RhWinOS - Reaplicar otimizações" e reinicie.
+- Lossless Scaling (pago, Steam): entre na Steam e o RhWinOS abre a
+  instalação (1 clique). A configuração já fica pronta, com alvo igual
+  aos Hz da sua tela.
+
+
+5) PASTA "RhWinOS - Ajustes" (área de trabalho)
+-----------------------------------------------
+Verificar, Tela (maior taxa), Modo Xbox, Ponto de restauração (criar /
+voltar), Atualizar apps agora, Instalar o que faltou, Exportar / Importar
+minhas configurações, Descoberta 1-ANTES / 2-DEPOIS, Não perturbe em
+jogos e o RhWinOS.winhance (para importar no Winhance, se quiser os
+ajustes extras de privacidade/Explorer/menu Iniciar).
+
+Sozinho, sem fazer nada: ponto de restauração todo domingo, atualização
+dos apps toda quarta 03:30 (na tomada, sem jogo aberto, nunca drivers),
+limpeza do SSD todo sábado, Windows Update sem reiniciar entre 8h e 2h,
+e todas as otimizações reaplicadas depois de uma atualização grande.
 
 
 DICAS

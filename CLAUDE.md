@@ -16,6 +16,9 @@ Dono: Rholow. Repositório `Rholow/RhWinOS`, ramo `main`.
   (`docs/TESTE_FINAL.md`).
 - Nada de instalação manual: tudo vem na ISO ou é baixado sozinho no 1º boot.
 - **SEM Winhanced** (não instalar, não baixar, não citar no 1º boot nem em atualização).
+  Atenção: **Winhance** (memstechtips, sem "d") é OUTRO programa e é desejado (Prompt 2).
+- Sem drivers/software do Nitro, Acer/NitroSense, ASUS ou **Killer** (o driver de rede do Wi-Fi/cabo fica).
+- SysMain desativado; CPU máx. 90% AC/DC; boot sempre na área de trabalho (Modo Xbox nunca é o principal).
 - **Sem nada da Acer ou da ASUS** (Armoury Crate, ASUS System Analysis/Diagnosis, MyASUS, Acer...).
 - Não mexer em: Xbox Live/Gaming Services, áudio, rede/Wi-Fi, Bluetooth, Windows Update,
   Windows Defender, Plug and Play, Agendador de Tarefas, Biometria, Servidor, Estação de trabalho.
@@ -39,11 +42,19 @@ Dono: Rholow. Repositório `Rholow/RhWinOS`, ramo `main`.
 | `iso/autounattend.xml` | Instalação automática. |
 | `sistema/` | Vai para `C:\RhWinOS` dentro da imagem. |
 | `sistema/Config.psd1` | **Lista única** de serviços, registro, apps removidos (usada no build E no PC). |
-| `sistema/Comum.ps1` | Funções: log, registro, serviços, energia, limpeza ASUS/Acer. |
-| `sistema/Instalar.ps1` | Roda no passo specialize (SYSTEM) e no 1º login (`-Garantir`). Registra as tarefas. |
-| `sistema/PrimeiroBoot.ps1` | Tarefa a cada login até concluir: driver de vídeo, Xbox + Gaming Services (winget). |
-| `sistema/Drivers-GPU.ps1` | Detecção da placa pelo ID e driver oficial Intel/AMD/NVIDIA. |
-| `sistema/Manter.ps1` | Tarefa SYSTEM a cada boot: serviços, energia 90%, remove ASUS/Acer. |
+| `sistema/Comum.ps1` | Funções: log, registro, serviços, energia, limpeza ASUS/Acer/Killer, placas, tela (Hz), pastas de jogos, placa dedicada, Defender, winget, GitHub, instalador silencioso, atalhos, ponto de restauração. |
+| `sistema/Instalar.ps1` | Roda no passo specialize (SYSTEM) e no 1º login (`-Garantir`). Registra as tarefas e cria a pasta "RhWinOS - Ajustes". |
+| `sistema/PrimeiroBoot.ps1` | Tarefa a cada login até concluir: driver de vídeo, componentes, Store, apps do kit, otimizações completas, MinhasConfiguracoes, ponto de restauração. |
+| `sistema/Drivers-GPU.ps1` | Driver oficial Intel/AMD/NVIDIA pelo ID da placa. |
+| `sistema/Componentes.ps1` | VC++/DirectX/.NET/XNA/OpenAL/Steam/7-Zip (winget), Xbox/Gaming Services/Identity/Game Bar (Store), Winhance, HelixSR, SCSKiller, NVIDIA App. `-Tudo` = atalho "Instalar o que faltou". |
+| `sistema/Ajustes.ps1` | Tarefas de fundo, TRIM, Defender nos jogos, FSO, Killer; `-Completo`: armazenamento reservado + WinSxS. |
+| `sistema/Sessao.ps1` | Tarefa a cada login (2 min, sem janela): HKCU, Hz máximo, placa dedicada, Steam na bandeja, Lossless. |
+| `sistema/Manter.ps1` | Tarefa SYSTEM a cada boot: serviços, energia 90%, ajustes, remove ASUS/Acer/Killer; tudo de novo após atualização grande. |
+| `sistema/Restauracao.ps1`, `AtualizarApps.ps1`, `Limpeza.ps1` | Tarefas semanais (domingo / quarta 03:30 / sábado), só na tomada. |
+| `sistema/Exportar.ps1`, `Importar.ps1` | Backup "MinhasConfiguracoes" (.zip em Documentos\RhWinOS-Backup; restaurado do pendrive no 1º boot). |
+| `sistema/Descoberta.ps1`, `Reaplicar.ps1`, `Tela.ps1`, `ModoXbox.ps1` | Atalhos da pasta "RhWinOS - Ajustes". |
+| `sistema/RhWinOS.winhance` | Configuração do Winhance revisada (sem SysMain, energia, remoção de Xbox/Store/Edge, Modo Xbox no boot). |
+| `sistema/LosslessScaling-Settings.xml` | Modelo do Lossless (`{HZ}` = Hz da tela). |
 | `sistema/Verificar.ps1` | ✅/❌ de cada item (vai também para a área de trabalho pública). |
 | `docs/PLANO.md` | Plano / onde parou / próximo passo. |
 | `docs/TESTE_FINAL.md` | Lista do teste final no notebook. |
@@ -54,3 +65,6 @@ Dono: Rholow. Repositório `Rholow/RhWinOS`, ramo `main`.
 - Antes de push, checar sintaxe com o parser do PowerShell (`[Parser]::ParseFile`).
 - Serviço/registro novo: adicionar só no `Config.psd1` (build, Instalar, Manter e Verificar leem dele).
 - Mensagens para o usuário em português do Brasil.
+- Funções que devolvem lista: não usar `return ,$lista` quando o chamador usa pipeline (`@(f | ...)`);
+  atribua primeiro (`$x = f`) ou devolva sem a vírgula.
+- O repositório e os Releases são **públicos**: nunca pôr backup do usuário (.zip com senhas do Wi-Fi) no repo ou na ISO.

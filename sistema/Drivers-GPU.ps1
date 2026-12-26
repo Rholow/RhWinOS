@@ -9,30 +9,9 @@
 # Requer Comum.ps1 carregado.
 # =====================================================================
 
-$RhUA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
-$Rh7z = Join-Path $RhRaiz 'bin\7z.exe'
+# $RhUA e $Rh7z ficam no Comum.ps1
 
-function Get-RhGPUs {
-    $lista = @()
-    $itens = Get-CimInstance Win32_PnPEntity -ErrorAction SilentlyContinue | Where-Object {
-        $_.PNPDeviceID -like 'PCI\VEN_*' -and (
-            $_.PNPClass -eq 'Display' -or
-            (@($_.CompatibleID) -match '^PCI\\CC_03').Count -gt 0
-        )
-    }
-    foreach ($d in $itens) {
-        if ($d.PNPDeviceID -match 'VEN_([0-9A-Fa-f]{4})&DEV_([0-9A-Fa-f]{4})') {
-            $ven = $Matches[1].ToUpper(); $dev = $Matches[2].ToUpper()
-            $fab = switch ($ven) { '8086' { 'Intel' } '1002' { 'AMD' } '1022' { 'AMD' } '10DE' { 'NVIDIA' } default { '' } }
-            if (-not $fab) { continue }
-            $lista += [pscustomobject]@{
-                Fabricante = $fab; Ven = $ven; Dev = $dev
-                Instancia  = $d.PNPDeviceID; Nome = $d.Name
-            }
-        }
-    }
-    return ,$lista
-}
+# Get-RhGPUs fica no Comum.ps1 (usado tambem pelo Verificar e pelos apps)
 
 function Get-RhDriverAtual([string]$Instancia) {
     $r = [pscustomobject]@{ Fornecedor = ''; Versao = ''; Ok = $false }

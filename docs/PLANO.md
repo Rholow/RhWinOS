@@ -20,6 +20,19 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
 | 9 | Modo Xbox (app Xbox inicial, sem entrar sozinho) + Xbox/Gaming Services via winget | `GamingHomeApp` no `Config.psd1`; `Install-RhXbox` em `PrimeiroBoot.ps1` |
 | 10 | Verificar.ps1 na área de trabalho (Defender ✅ quando ligado) | `sistema/Verificar.ps1` + atalho "Verificar RhWinOS" |
 
+### Prompt 2 — kit AllyOS - PC trazido para o RhWinOS (adaptado a PC genérico)
+| # | Requisito | Onde |
+|---|---|---|
+| P2.1 | VC++ 2005-2022, DirectX legado, .NET 3.5/6/8/9/10, XNA, OpenAL, Steam na bandeja | `Config.psd1` (`Componentes`), `Componentes.ps1` (winget, 3 tentativas), .NET 3.5 offline no build (`sources\sxs`) |
+| P2.2 | VBS/HVCI off, Defender sem pastas de jogos e ~20% CPU, SAC off, FTH off, tela cheia sem bordas, VRR, cache de shaders, animações off, 21 tarefas off, TRIM, WinSxS, armazenamento reservado | `Config.psd1` (`Registro`, `TarefasDesligar`) + `Ajustes.ps1` + `Set-RhDefenderJogos`/`Clear-RhFsoOptOut` (`Comum.ps1`) |
+| P2.3 | Maior taxa da tela | `Set-RhTaxaMaxima` (EnumDisplaySettings/ChangeDisplaySettingsEx) a cada login (`Sessao.ps1`) + atalho Tela |
+| P2.4 | Jogos na placa dedicada (duas placas) | `Set-RhJogosNaDedicada` (UserGpuPreferences `GpuPreference=2;`, Steam/bibliotecas/Epic/GOG/EA/Ubisoft/XboxGames) a cada login |
+| P2.5 | Winhance + RhWinOS.winhance, HelixSR, SCSKiller, Lossless (alvo = Hz), NVIDIA App só NVIDIA | `Componentes.ps1` (`Install-RhApps`: GitHub oficial com SHA256 do release, winget de reserva; NVIDIA App pela página oficial + assinatura), `Sessao.ps1` (Lossless) |
+| P2.6 | Ponto de restauração no fim e semanal, update semanal na tomada, limpeza semanal, sem reinício 8h-2h, reaplicar após update grande | `Restauracao.ps1`, `AtualizarApps.ps1`, `Limpeza.ps1` (tarefas em `Instalar.ps1`), `Config.psd1` (ActiveHours, StorageSense), `Manter.ps1` (compara `CurrentBuild`) |
+| P2.7 | Pasta "RhWinOS - Ajustes" com os atalhos do kit | `Instalar.ps1` (+ `Tela.ps1`, `ModoXbox.ps1`, `Descoberta.ps1`, `Exportar.ps1`, `Importar.ps1`, `Reaplicar.ps1`) |
+| P2.8 | Verificar com tudo isso | `Verificar.ps1` seções 11–17 |
+| P2.9 | MinhasConfiguracoes restaurada no 1º boot | pasta `MinhasConfiguracoes` na raiz da ISO/pendrive; `Importar.ps1 -PrimeiroBoot` (aceita .zip do AllyOS) |
+
 ## Decisões tomadas
 - Edições mantidas: **Home, Home Single Language e Pro** (notebook com chave na BIOS escolhe sozinho;
   PC sem chave mostra a escolha de edição). Escolha do **disco** fica manual de propósito (não apagar disco errado).
@@ -31,27 +44,42 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
 - Telemetria: política `AllowTelemetry=0` + serviço DiagTrack desativado.
 - Modo Xbox: só `GamingHomeApp` = app Xbox. Não marco o PC como portátil (`DeviceForm`), então ele não entra
   sozinho na tela inteira. Não achei documentação da chave "entrar ao ligar"; o padrão em notebook/desktop é desligado.
+- Prompt 2: **Winhance ≠ Winhanced**. O Winhance não tem modo de linha de comando para aplicar uma configuração
+  (docs v26.12), então o RhWinOS aplica sozinho os ajustes importantes e deixa o `RhWinOS.winhance` pronto para
+  importar com 1 clique (pasta "RhWinOS - Ajustes"). Revisado: sem SysMain, sem energia, sem remover
+  Xbox/Store/Edge, sem Modo Xbox no boot, sem desligar serviços que a regra manda deixar.
+- Prompt 2: Lossless Scaling é pago (Steam, appid 993090): não dá para baixar sem login. O RhWinOS deixa a
+  configuração pronta (alvo = Hz da tela) e abre `steam://install/993090` uma vez, depois do login na Steam.
+- Prompt 2: o backup MinhasConfiguracoes tem senhas do Wi-Fi em texto puro e o repositório/Releases são públicos:
+  **nunca** vai para a ISO. A ISO traz a pasta vazia `MinhasConfiguracoes` (com LEIA-ME); o Rholow copia o .zip
+  para lá no pendrive e o 1º boot restaura (Wi-Fi, Lossless, winget import, placa por jogo, tema, papel de parede).
+- Prompt 2: Killer: só software (serviços, app Control Center, pacotes SoftwareComponent/Extension). O driver de
+  rede (classe Net) fica. Não desinstalo programas pelo nome (jogos com "Killer" no nome).
+- Prompt 2: os scripts do kit antigo (FirstLogon, Optimize, Tweaks, ...) não foram lidos (o modo automático da sessão
+  bloqueou ler/copiar esses arquivos baixados). Tudo foi refeito a partir do README, config.psd1, Build, Common,
+  LosslessScaling-Settings.xml e AllyOS.winhance do kit.
 - Modo `avaliacao` do workflow: usa a ISO oficial de avaliação pt-BR da Microsoft só para validar o
   processo; gera Release **rascunho** (apagar depois).
 
 ## Estado atual (2026-12-26)
-- [x] Scripts do sistema, autounattend, build, workflow, docs escritos.
-- [x] Sintaxe de todos os `.ps1` conferida com o parser do PowerShell; lógica de escolha de driver
-      (Intel/NVIDIA/AMD) e divisão em partes/JUNTAR.bat testadas localmente.
-- [x] ISO do Google Drive liberada pelo Rholow como "Qualquer pessoa com o link" (Leitor); download anônimo
-      conferido (HTTP 206). Build real disparado: run 51980425948 (`fonte=drive`, ramo `main`).
-- [x] 1ª execução no Actions (push, `fonte=drive`, run 51976438663): ADK/oscdimg instalou, escolheu o D:
-      (219,9 GB livres; o C: só tem ~25 GB) e parou no download com a mensagem clara do "Qualquer pessoa com o link".
-- [x] Pasta temporária (DISM/gdown) movida para o disco de trabalho (`<trabalho>\temp`), por causa do C: pequeno.
-- [ ] Validar o processo inteiro no Actions com `fonte=avaliacao` (run 51976496525, no ramo
-      `claude/dreamy-wright-9nq5q2`, em andamento). Depois apagar o Release rascunho `validacao-*`.
-- [ ] Build real `fonte=drive` (run 51980425948) terminar e publicar o Release final.
+- [x] Prompt 1: scripts do sistema, autounattend, build, workflow, docs.
+- [x] ISO do Google Drive liberada como "Qualquer pessoa com o link"; download anônimo conferido (HTTP 206).
+- [x] Pasta temporária (DISM/gdown) no disco de trabalho (o C: do runner só tem ~25 GB).
+- [x] Prompt 2 escrito: `Componentes.ps1`, `Ajustes.ps1`, `Sessao.ps1`, `Restauracao.ps1`, `AtualizarApps.ps1`,
+      `Limpeza.ps1`, `Exportar.ps1`, `Importar.ps1`, `Descoberta.ps1`, `Reaplicar.ps1`, `Tela.ps1`, `ModoXbox.ps1`,
+      `RhWinOS.winhance`, `LosslessScaling-Settings.xml`; `Config.psd1`, `PrimeiroBoot`, `Manter`, `Instalar`,
+      `Verificar`, `Build-ISO` (.NET 3.5 offline, remoção de recursos, Binary no registro, pasta MinhasConfiguracoes),
+      `Resolver-Drivers` (NVIDIA App de reserva) e LEIA-ME atualizados. Sintaxe conferida (0 erros), BOM conferido.
+- [ ] Validação `fonte=avaliacao` (run 51976496525, código do Prompt 1, ramo `claude/dreamy-wright-9nq5q2`).
+      Depois apagar o Release rascunho `validacao-*`.
+- [ ] Build real `fonte=drive` com o Prompt 2 (o push no `main` cancela o run 51980425948 do Prompt 1, combinado).
 
 ## Próximo passo
-1. Acompanhar a validação (run 51976496525), corrigir o que falhar e rodar de novo:
-   `gh api -X POST repos/Rholow/RhWinOS/actions/workflows/469370311/dispatches -f ref=claude/dreamy-wright-9nq5q2 -f 'inputs[fonte]=avaliacao'`
-2. Acompanhar o build real (run 51980425948), corrigir o que falhar, conferir o Release.
+1. Acompanhar o build real do push do Prompt 2; se falhar, ler o log do job, corrigir e dar push de novo
+   (ou disparar: `gh api -X POST repos/Rholow/RhWinOS/actions/workflows/469370311/dispatches -f ref=main -f 'inputs[fonte]=drive'`).
+2. Conferir o Release (partes, JUNTAR.bat, LEIA-ME, SHA256SUMS) e o tamanho da ISO.
 3. Rholow faz o teste final (`docs/TESTE_FINAL.md`).
 
 ## Histórico
 - 2026-12-26: projeto criado do zero (repositório só tinha README).
+- 2026-12-26: Prompt 2 — kit AllyOS - PC trazido e adaptado a PC genérico.

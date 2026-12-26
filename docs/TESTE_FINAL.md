@@ -8,6 +8,7 @@ Marque cada item. Se algo der ❌, anote o item e mande o arquivo
 - [ ] O Release tem `RhWinOS.iso.001`, `.002`, … + `JUNTAR.bat` + `LEIA-ME.txt` + `SHA256SUMS.txt`.
 - [ ] `JUNTAR.bat` termina com **"OK! SHA256 confere"** e cria `RhWinOS-Generico_AAAAMMDD.iso`.
 - [ ] Rufus: GPT + UEFI, janela *Customize Windows installation* com **tudo desmarcado**, termina em PRONTO.
+- [ ] (Opcional) backup do AllyOS/RhWinOS copiado para a pasta `MinhasConfiguracoes` do pendrive.
 
 ## B. Instalação (item 1)
 - [ ] O pendrive dá boot (UEFI).
@@ -22,8 +23,12 @@ Marque cada item. Se algo der ❌, anote o item e mande o arquivo
 - [ ] Abre sozinha a janela **"RhWinOS - preparando o sistema"**.
 - [ ] Sem internet: ela avisa e, no próximo login com internet, tenta de novo.
 - [ ] Com internet: baixa e instala o **driver oficial da placa de vídeo** (Intel / AMD / NVIDIA).
-- [ ] Instala o **app Xbox** e o **Gaming Services** (winget).
-- [ ] No fim pergunta se pode reiniciar.
+- [ ] Instala o **app Xbox**, **Gaming Services**, **Xbox Identity Provider** e **Game Bar**.
+- [ ] Instala VC++ 2005-2022, DirectX, .NET 6/8/9/10, XNA, OpenAL, Steam (abre na bandeja) e 7-Zip.
+- [ ] Instala Winhance; HelixSR e SCSKiller (placa NVIDIA/AMD; HelixSR também Intel Arc); NVIDIA App só com NVIDIA.
+- [ ] Se havia .zip em `MinhasConfiguracoes`: Wi-Fi, Lossless, apps, placa por jogo e papel de parede voltam.
+- [ ] A tela não apaga durante o 1º boot.
+- [ ] No fim cria o ponto de restauração **"RhWinOS pronto (tudo configurado)"** e pergunta se pode reiniciar.
 - [ ] Em nenhum momento aparece/baixa **Winhanced**.
 - [ ] Nenhum app/driver da **ASUS** ou **Acer** aparece (Armoury Crate, ASUS System Analysis,
       ASUS System Diagnosis, MyASUS, Acer Care Center…), nem depois de algumas horas com Windows Update.
@@ -41,6 +46,16 @@ Abra **Verificar RhWinOS**. Tudo deve sair ✅:
 - [ ] 8. Modo de Jogo ligado, Agendamento de GPU ligado, VRR ligado, Game DVR desligado, inicialização limpa, telemetria mínima.
 - [ ] 9. App Xbox e Gaming Services instalados; Modo Xbox com o app Xbox como aplicativo inicial e sem entrar sozinho.
 - [ ] 10. **Microsoft Defender ✅** (ligado com proteção em tempo real).
+- [ ] 11. Componentes dos jogos todos ✅ (.NET 3.5 incluído; Steam na bandeja).
+- [ ] 12. Xbox Identity Provider e Game Bar.
+- [ ] 13. Desempenho: VBS/HVCI, Controle Inteligente de Aplicativos, FTH desligados; tela cheia sem bordas; cache de
+      shaders protegido; animações off; tarefas de fundo off; TRIM; armazenamento reservado off; WinSxS; Defender sem
+      pastas de jogos e ~20% CPU; MMCSS; caminhos longos; inicialização sem atraso.
+- [ ] 14. Tela na maior taxa (Hz); jogos na placa dedicada (se tiver duas placas).
+- [ ] 15. Winhance + RhWinOS.winhance; HelixSR / SCSKiller / NVIDIA App conforme a placa; Lossless configurado.
+- [ ] 16. Tarefas de manutenção, ponto de restauração, Windows Update sem reiniciar 8h-2h, Sensor de Armazenamento,
+      pasta "RhWinOS - Ajustes", atalho "Reaplicar otimizações", MinhasConfiguracoes conferida.
+- [ ] 17. Sem serviços do Killer.
 
 ## E. Conferência manual rápida
 - [ ] Painel de Controle > Opções de Energia > Alterar configurações avançadas >
@@ -53,4 +68,9 @@ Abra **Verificar RhWinOS**. Tudo deve sair ✅:
 - [ ] Segurança do Windows: Proteção contra vírus e ameaças = ativa.
 - [ ] Wi-Fi, áudio e Bluetooth funcionando.
 - [ ] App Xbox abre, entra na conta Xbox e um jogo do Game Pass instala e abre.
+- [ ] Steam: depois do login, abre a instalação do **Lossless Scaling** (1 clique); no Lossless, alvo = Hz da tela.
+- [ ] Winhance: Importar configuração > `RhWinOS.winhance` (pasta "RhWinOS - Ajustes") > Aplicar. Depois disso o
+      Verificar continua ✅ (SysMain desativado, energia 90%, Xbox/Store/Edge presentes, boot na área de trabalho).
+- [ ] Cada atalho da pasta **RhWinOS - Ajustes** abre e funciona (Exportar cria o .zip em Documentos\RhWinOS-Backup).
+- [ ] Notebook com duas placas: um jogo da Steam roda na placa dedicada (Configurações > Tela > Elementos gráficos).
 - [ ] Reiniciar 2 vezes: tudo continua ✅ no Verificar.

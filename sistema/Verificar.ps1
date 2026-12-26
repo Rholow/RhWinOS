@@ -259,10 +259,143 @@ $wd = Get-Service -Name WinDefend
 Item ($defOk -and $wd -and $wd.Status -eq 'Running') 'Microsoft Defender ligado (proteção em tempo real)' $defDet
 
 # ---------------------------------------------------------------------
+# Itens do kit AllyOS (Prompt 2) - usa as mesmas funcoes do sistema
+$temComum = $false
+try {
+    . (Join-Path $RhRaiz 'Comum.ps1')
+    . (Join-Path $RhRaiz 'Componentes.ps1')
+    . (Join-Path $RhRaiz 'Sessao.ps1')
+    $temComum = $true
+} catch {}
+
+Secao '11. Componentes dos jogos'
+if ($temComum) {
+    $progs = Get-RhProgramasInstalados
+    foreach ($c in $Cfg.Componentes) {
+        Item (Test-RhComponente $c $progs) "$($c.Nome)" $(if ((Get-RhEstado "Comp_$($c.Id)") -eq 'falhou') { 'o 1º boot não conseguiu: use "Instalar o que faltou"' } else { '' })
+    }
+    Item (Test-RhDotNet35) '.NET Framework 3.5 (jogos antigos)'
+    $runSteam = "$(Valor 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' 'Steam')"
+    Item ($runSteam -match '(?i)steam\.exe"?\s+-silent') 'Steam abre escondida na bandeja' $runSteam
+} else { Item $false 'Funções do RhWinOS (C:\RhWinOS\Comum.ps1) não encontradas' }
+
+Secao '12. Apps de jogo da Microsoft Store'
+foreach ($a in @($Cfg.Loja | Where-Object { $_.Pacote -notin @('Microsoft.GamingApp', 'Microsoft.GamingServices') })) {
+    $p = @(Get-AppxPackage -AllUsers -Name $a.Pacote)
+    Item ($p.Count -gt 0) "$($a.Nome) instalado" (($p | Select-Object -First 1).Version)
+}
+
+Secao '13. Desempenho (kit AllyOS)'
+$vbs = $null
+try { $vbs = (Get-CimInstance -Namespace 'root\Microsoft\Windows\DeviceGuard' -ClassName Win32_DeviceGuard -ErrorAction Stop).VirtualizationBasedSecurityStatus } catch {}
+$hvci = Valor 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled'
+Item ($vbs -ne 2 -and $hvci -ne 1) 'VBS / Integridade da memória (HVCI) desligados' ("VBS={0}, HVCI={1}; vale depois de reiniciar" -f $(if ($null -eq $vbs) { '?' } else { $vbs }), $hvci)
+Item ((Valor 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState') -eq 0) 'Controle Inteligente de Aplicativos desligado'
+Item ((Valor 'HKLM:\SOFTWARE\Microsoft\FTH' 'Enabled') -eq 0) 'FTH (Fault Tolerant Heap) desligado'
+$fsoFlags = 0
+foreach ($lk in 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers', 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers') {
+    $it = Get-Item -LiteralPath $lk
+    if ($it) { foreach ($n in $it.GetValueNames()) { if ("$($it.GetValue($n))" -match 'DISABLEDXMAXIMIZEDWINDOWEDMODE') { $fsoFlags++ } } }
+}
+$fse = Valor 'HKCU:\System\GameConfigStore' 'GameDVR_FSEBehaviorMode'
+Item ($fse -eq 0 -and $fsoFlags -eq 0 -and $dx -match 'SwapEffectUpgradeEnable=1') 'Tela cheia sem bordas otimizada (otimizações de tela cheia e de jogos em janela)' ("jogos com opt-out: {0}" -f $fsoFlags)
+Item ((Valor 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\VolumeCaches\D3D Shader Cache' 'Autorun') -eq 0) 'Cache de shaders protegido (limpeza automática não apaga)'
+$anim = "$(Valor 'HKCU:\Control Panel\Desktop\WindowMetrics' 'MinAnimate')"
+Item ((Valor 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting') -eq 3 -and $anim -eq '0' -and (Valor 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'TaskbarAnimations') -eq 0) 'Animações do Windows desligadas'
+$tExist = 0; $tOff = 0
+foreach ($t in $Cfg.TarefasDesligar) {
+    $tk = Get-ScheduledTask -TaskPath ((Split-Path -Parent $t).TrimEnd('\') + '\') -TaskName (Split-Path -Leaf $t) -ErrorAction SilentlyContinue
+    if ($tk) { $tExist++; if ($tk.State -eq 'Disabled') { $tOff++ } }
+}
+Item ($tOff -eq $tExist) 'Tarefas de fundo desligadas' ("{0} de {1} que existem nesta versão (lista com {2})" -f $tOff, $tExist, $Cfg.TarefasDesligar.Count)
+$trim = (& fsutil.exe behavior query DisableDeleteNotify) -join ' '
+Item ($trim -match 'NTFS DisableDeleteNotify\s*=\s*0') 'TRIM do SSD ligado'
+$res = $null
+try { $res = "$((Get-WindowsReservedStorageState -ErrorAction Stop).ReservedStorageState)" } catch {}
+Item ($res -match 'Disabled' -or (Valor 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\ReserveManager' 'ShippedWithReserves') -eq 0) 'Armazenamento reservado desligado' $res
+Item ($temComum -and [string](Get-RhEstado 'AjustesCompletosBuild') -eq [string]$so.BuildNumber) 'Limpeza do WinSxS e otimizações completas nesta versão do Windows' ("feito na build {0}" -f (Get-RhEstado 'AjustesCompletosBuild'))
+$mpp = $null
+try { $mpp = Get-MpPreference -ErrorAction Stop } catch {}
+if ($mpp -and $temComum) {
+    $pj = @(Get-RhPastasJogos -SoExistentes)
+    $falta = @($pj | Where-Object { @($mpp.ExclusionPath) -notcontains $_ })
+    Item ($falta.Count -eq 0) 'Defender não escaneia as pastas de jogos' ("{0} pasta(s) de jogos; o Defender continua ligado" -f $pj.Count)
+    Item ($mpp.ScanAvgCPULoadFactor -le 20 -and $mpp.EnableLowCpuPriority) 'Defender usa no máximo ~20% da CPU nas verificações' ("{0}%" -f $mpp.ScanAvgCPULoadFactor)
+} else { Item $false 'Defender: não consegui ler as preferências' 'abra como administrador' }
+Item ((Valor 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile' 'SystemResponsiveness') -eq 10 -and (Valor 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games' 'GPU Priority') -eq 8) 'Prioridade de jogos (MMCSS) ajustada'
+Item ((Valor 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'LongPathsEnabled') -eq 1) 'Caminhos longos ligados (mods e jogos grandes)'
+Item ((Valor 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec') -eq 0) 'Inicialização sem atraso'
+
+Secao '14. Tela e placa de vídeo'
+if ($temComum) {
+    $tx = Get-RhTaxaTela
+    Item ($tx.Atual -gt 0 -and $tx.Atual -ge $tx.Maxima) 'Tela na maior taxa de atualização' ("{0} Hz (máxima {1} Hz)" -f $tx.Atual, $tx.Maxima)
+    if (Test-RhDuasPlacas) {
+        $gp = Get-Item -LiteralPath 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
+        $nAlto = 0
+        if ($gp) { foreach ($n in $gp.GetValueNames()) { if ($n -ne 'DirectXUserGlobalSettings' -and "$($gp.GetValue($n))" -match 'GpuPreference=2') { $nAlto++ } } }
+        $temJogo = @(Get-RhPastasJogos -SoExistentes | Where-Object { @(Get-ChildItem -LiteralPath $_ -Recurse -Filter '*.exe' -File -ErrorAction SilentlyContinue | Select-Object -First 1).Count -gt 0 }).Count -gt 0
+        Item ($nAlto -gt 0 -or -not $temJogo) 'Jogos na placa dedicada (PC com duas placas)' $(if ($temJogo) { "$nAlto jogo(s)/app(s) em Alto desempenho" } else { 'nenhum jogo instalado ainda; marca sozinho a cada login' })
+    } else {
+        Item $true 'Jogos na placa dedicada' 'PC com uma placa só: não precisa'
+    }
+}
+
+Secao '15. Apps do kit'
+if ($temComum) {
+    Item (Test-RhAppKit 'Winhance') 'Winhance instalado'
+    $whCfg = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'RhWinOS - Ajustes\RhWinOS.winhance'
+    Item (Test-Path $whCfg) 'Configuração RhWinOS.winhance pronta para importar' $whCfg
+    foreach ($ap in @(@{ N = 'HelixSR'; R = 'HelixSR' }, @{ N = 'SCSKiller'; R = 'SCSKiller' }, @{ N = 'NvidiaApp'; R = 'NVIDIA App' })) {
+        if (Test-RhAppSuportado $ap.N) { Item (Test-RhAppKit $ap.N) "$($ap.R) instalado" }
+        else { Item $true "$($ap.R)" 'não serve para esta placa: não precisa' }
+    }
+    $lsx = Join-Path $env:LOCALAPPDATA 'Lossless Scaling\Settings.xml'
+    $alvo = ''
+    if (Test-Path $lsx) { $m = [regex]::Match((Get-Content $lsx -Raw), '<LSFG3Target>(\d+)</LSFG3Target>'); if ($m.Success) { $alvo = $m.Groups[1].Value } }
+    $lsInst = [bool](Get-RhPastaLossless 2>$null)
+    Item (Test-Path $lsx) 'Lossless Scaling configurado (LSFG 3, alvo = Hz da tela)' ("alvo {0} FPS; {1}" -f $alvo, $(if ($lsInst) { 'instalado' } else { 'instale pela Steam: 1 clique depois do login (app pago)' }))
+}
+
+Secao '16. Manutenção automática'
+foreach ($t in @(
+        @{ N = 'Manter'; R = 'Manutenção a cada inicialização (e reaplicar depois de atualização grande)' }
+        @{ N = 'Sessao'; R = 'Ajustes a cada login (tela, placa, Steam, Lossless)' }
+        @{ N = 'PontoRestauracaoSemanal'; R = 'Ponto de restauração semanal (domingo, na tomada)' }
+        @{ N = 'AtualizarApps'; R = 'Atualização semanal dos apps (quarta 03:30, na tomada, sem drivers)' }
+        @{ N = 'LimpezaSemanal'; R = 'Limpeza semanal do SSD (sábado, na tomada)' })) {
+    $tk = Get-ScheduledTask -TaskPath '\RhWinOS\' -TaskName $t.N -ErrorAction SilentlyContinue
+    Item ($tk -and $tk.State -ne 'Disabled') $t.R
+}
+$rp = @()
+try { $rp = @(Get-ComputerRestorePoint -ErrorAction Stop | Where-Object { $_.Description -like 'RhWinOS*' }) } catch {}
+$concluido = (Valor 'HKLM:\SOFTWARE\RhWinOS' 'Concluido') -eq 1
+Item (@($rp | Where-Object { $_.Description -like 'RhWinOS pronto*' }).Count -gt 0 -or -not $concluido) 'Ponto de restauração "RhWinOS pronto (tudo configurado)"' ("{0} ponto(s) do RhWinOS" -f $rp.Count)
+$wu = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
+Item ((Valor $wu 'SetActiveHours') -eq 1 -and (Valor $wu 'ActiveHoursStart') -eq 8 -and (Valor $wu 'ActiveHoursEnd') -eq 2) 'Windows Update não reinicia entre 8h e 2h'
+$ss = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\StorageSense'
+Item ((Valor $ss 'AllowStorageSenseGlobal') -eq 1 -and (Valor $ss 'ConfigStorageSenseDownloadsCleanupThreshold') -eq 0) 'Sensor de Armazenamento semanal (nunca apaga Downloads)'
+$pastaAj = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'RhWinOS - Ajustes'
+$nLnk = @(Get-ChildItem -LiteralPath $pastaAj -Filter '*.lnk' -ErrorAction SilentlyContinue).Count
+Item ($nLnk -ge 12) 'Pasta "RhWinOS - Ajustes" na área de trabalho' ("{0} atalhos" -f $nLnk)
+Item (Test-Path (Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'RhWinOS - Reaplicar otimizações.lnk')) 'Atalho "RhWinOS - Reaplicar otimizações"'
+$mc = Valor 'HKLM:\SOFTWARE\RhWinOS' 'MinhasConfiguracoes'
+Item ($mc -eq 'ok' -or -not $concluido) 'MinhasConfiguracoes (backup .zip do pendrive) conferida no 1º boot' $(if ($mc -eq 'ok') { 'restaurada ou sem .zip' } else { 'ainda não' })
+
+Secao '17. Sem Killer'
+$kil = @()
+foreach ($n in $Cfg.KillerServicos) {
+    $s = Get-Service -Name $n -ErrorAction SilentlyContinue
+    if (-not $s) { $s = Get-Service -DisplayName $n -ErrorAction SilentlyContinue }
+    if ($s -and $s.StartType -ne 'Disabled') { $kil += $s.Name }
+}
+Item ($kil.Count -eq 0) 'Sem serviços do Killer (o driver de rede fica)' ($kil -join ', ')
+
+# ---------------------------------------------------------------------
 Secao 'Estado do 1º boot'
 $est = 'HKLM:\SOFTWARE\RhWinOS'
 $conc = Valor $est 'Concluido'
-Item ($conc -eq 1) '1º boot concluído (driver de vídeo + Xbox + Gaming Services)' ("{0}" -f (Valor $est 'ConcluidoEm'))
+Item ($conc -eq 1) '1º boot concluído (driver de vídeo, componentes, Xbox e apps)' ("{0}" -f (Valor $est 'ConcluidoEm'))
 
 Write-Host ''
 $passou = $script:Total - $script:Falhas
