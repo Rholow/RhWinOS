@@ -1,0 +1,106 @@
+name: Gerar ISO RhWinOS
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+    inputs:
+      fonte:
+        description: 'ISO base: drive (Win11 pt-BR do Google Drive) ou avaliacao (só para validar o processo, gera Release rascunho)'
+        type: choice
+        options: [drive, avaliacao]
+        default: drive
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-iso-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iso:
+    name: Montar e publicar ISO
+    runs-on: windows-latest
+    timeout-minutes: 360
+    env:
+      FONTE: ${{ inputs.fonte || 'drive' }}
+    steps:
+      - name: Baixar o repositório
+        uses: actions/checkout@v4
+
+      - name: Python (para o gdown)
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Escolher o disco com mais espaço livre
+        id: disco
+        shell: pwsh
+        run: |
+          function Mostrar { Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Free } | ForEach-Object { '{0}: livre {1:N1} GB / usado {2:N1} GB' -f $_.Name, ($_.Free/1GB), ($_.Used/1GB) } }
+          Mostrar
+          $d = Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Free } | Sort-Object Free -Descending | Select-Object -First 1
+          if ($d.Free -lt 70GB) {
+            Write-Host 'Pouco espaço: apagando ferramentas do runner que não são usadas...'
+            $lixo = @('C:\Android', 'C:\hostedtoolcache\windows\CodeQL', 'C:\hostedtoolcache\windows\go', 'C:\hostedtoolcache\windows\Ruby',
+                      'C:\hostedtoolcache\windows\PyPy', 'C:\hostedtoolcache\windows\Java_Temurin-Hotspot_jdk', 'C:\Strawberry', 'C:\rtools45', 'C:\rtools44',
+                      'C:\Program Files\Microsoft Visual Studio', 'C:\Program Files (x86)\Microsoft Visual Studio\Shared', 'C:\Program Files\LLVM', 'C:\Miniconda')
+            foreach ($l in $lixo) { if (Test-Path $l) { cmd /c "rd /s /q `"$l`"" 2>$null } }
+            Mostrar
+            $d = Get-PSDrive -PSProvider FileSystem | Where-Object { $_.Free } | Sort-Object Free -Descending | Select-Object -First 1
+          }
+          $w = '{0}:\rh' -f $d.Name
+          Write-Host "Trabalhando em $w"
+          "trabalho=$w" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Montar a ISO
+        id: build
+        shell: pwsh
+        run: ./build/Build-ISO.ps1 -Fonte $env:FONTE -Trabalho '${{ steps.disco.outputs.trabalho }}'
+
+      - name: Publicar no Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SAIDA: ${{ steps.build.outputs.saida }}
+          NOTAS: ${{ steps.build.outputs.notas }}
+          DATA: ${{ steps.build.outputs.data }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "v$($env:DATA)-$($env:GITHUB_RUN_NUMBER)"
+          $titulo = "RhWinOS Genérico $($env:DATA)"
+          $extra = @()
+          if ($env:FONTE -ne 'drive') {
+            $tag = "validacao-$($env:GITHUB_RUN_NUMBER)"
+            $titulo = "VALIDAÇÃO (ISO de avaliação, não usar) $($env:DATA)"
+            $extra = @('--draft')
+          }
+          gh release create $tag --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $titulo --notes-file $env:NOTAS @extra
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create falhou' }
+          $arquivos = Get-ChildItem $env:SAIDA -File | Sort-Object Name
+          foreach ($f in $arquivos) {
+            $ok = $false
+            for ($t = 1; $t -le 4 -and -not $ok; $t++) {
+              Write-Host ("Enviando {0} ({1:N2} GB), tentativa {2}" -f $f.Name, ($f.Length/1GB), $t)
+              gh release upload $tag $f.FullName --repo $env:GITHUB_REPOSITORY --clobber
+              if ($LASTEXITCODE -eq 0) { $ok = $true } else { Start-Sleep -Seconds (30 * $t) }
+            }
+            if (-not $ok) { throw "Falha ao enviar $($f.Name)" }
+          }
+          $url = gh release view $tag --repo $env:GITHUB_REPOSITORY --json url --jq .url
+          Write-Host "Release: $url"
+          "### Release: $url" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          Get-Content $env:NOTAS | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
+      - name: Guardar logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-build
+          path: ${{ steps.disco.outputs.trabalho }}/logs/
+          if-no-files-found: ignore
+          retention-days: 14

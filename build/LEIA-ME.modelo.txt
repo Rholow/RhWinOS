@@ -1,0 +1,93 @@
+RhWinOS Genérico - {DATA}
+=====================================
+
+Windows 11 pt-BR preparado só para jogos, para qualquer notebook ou
+desktop com placa Intel (HD/Iris/Arc), AMD Radeon ou NVIDIA.
+
+ISO.......: {ISO}
+Tamanho...: {TAMANHO}
+SHA256....: {SHA256}
+Partes....: {PARTES}
+
+
+ARQUIVOS DESTE RELEASE
+----------------------
+- RhWinOS.iso.001, .002, ...  partes da ISO (o GitHub aceita no máximo 2 GB por arquivo)
+- JUNTAR.bat                  junta as partes e confere o SHA256
+- SHA256SUMS.txt              códigos de conferência da ISO e de cada parte
+- LEIA-ME.txt                 este arquivo
+
+
+1) BAIXAR E JUNTAR
+------------------
+1. Baixe TODAS as partes e o JUNTAR.bat para a MESMA pasta.
+   Deixe uns {LIVRE} GB livres nesse disco.
+2. Dê dois cliques no JUNTAR.bat.
+   Ele junta as partes com "copy /b" e confere o SHA256 com o "certutil"
+   (os dois já vêm no Windows, não precisa instalar nada).
+3. Tem que aparecer "OK! SHA256 confere".
+   O arquivo {ISO} fica na mesma pasta.
+   Se aparecer erro de SHA256, baixe de novo as partes e rode outra vez.
+
+
+2) GRAVAR NO PENDRIVE COM O RUFUS
+---------------------------------
+Pendrive de 16 GB ou mais. TUDO que estiver nele será apagado.
+
+1. Baixe o Rufus em https://rufus.ie e abra.
+2. Dispositivo: escolha o pendrive.
+3. Seleção de boot: clique em SELECIONAR e escolha {ISO}.
+4. Esquema de partição: GPT
+   Sistema de destino: UEFI (não CSM)
+5. Deixe o resto como está e clique em INICIAR.
+6. Vai abrir a janela "Customize Windows installation?"
+   (Personalizar a instalação do Windows):
+   DESMARQUE TODAS as opções e clique em OK.
+   O RhWinOS já faz tudo isso sozinho.
+7. Confirme o aviso de que o pendrive será apagado e espere aparecer PRONTO.
+
+
+3) DAR BOOT E INSTALAR
+----------------------
+1. Com o PC desligado, coloque o pendrive.
+2. Ligue e aperte a tecla do menu de boot (geralmente F12, F11, F10, F9,
+   F8 ou Esc, depende da marca) e escolha o pendrive com "UEFI" no nome.
+3. A instalação já vem em português, teclado ABNT2 e horário de Brasília.
+   Não pede conta Microsoft e pula as telas de privacidade.
+   Funciona em PC que o Windows 11 recusa (sem TPM, sem Secure Boot,
+   processador antigo, pouca memória).
+4. Telas que podem aparecer:
+   - Chave do produto / edição: só aparece em PC SEM chave do Windows
+     gravada na BIOS. Clique em "Não tenho a chave do produto" e escolha
+     "Windows 11 Pro" (ou Home). Notebook com Windows de fábrica pula isso
+     e usa a edição certa sozinho.
+   - "Onde você deseja instalar o Windows?": escolha o disco.
+     Para instalação limpa, exclua as partições do disco do Windows,
+     selecione o "Espaço não alocado" e clique em Avançar.
+     ATENÇÃO: tudo no disco escolhido é apagado.
+5. O resto é automático: o PC reinicia algumas vezes e entra sozinho na
+   conta local "Jogador" (sem senha).
+6. Pode tirar o pendrive quando aparecer a área de trabalho.
+
+Se o pendrive não aparecer no menu de boot ou der erro de Secure Boot,
+desligue o Secure Boot na BIOS só para instalar e ligue de novo depois.
+
+
+4) PRIMEIRO BOOT
+----------------
+- Abre sozinha a janela "RhWinOS - preparando o sistema". Não feche.
+- Se pedir, conecte o Wi-Fi ou o cabo de rede. Ela baixa sozinha:
+    * o driver oficial da placa de vídeo (Intel, AMD ou NVIDIA),
+      descoberto pelo ID do hardware;
+    * o app Xbox e o Gaming Services (pela winget).
+- Sem internet? Ela tenta de novo no próximo login.
+- No fim ela pergunta se pode reiniciar.
+- Depois abra "Verificar RhWinOS" na área de trabalho:
+  cada item aparece com ✅ (ok) ou ❌ (problema).
+
+
+DICAS
+-----
+- Colocar senha na conta: Configurações > Contas > Opções de entrada.
+- Trocar o nome "Jogador": Configurações > Contas > Suas informações.
+- Registros do que foi feito: C:\RhWinOS\logs
