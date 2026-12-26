@@ -724,9 +724,10 @@ function Get-RhTipoInstalador([string]$Arquivo) {
             $null = $fs.Read($buf, 0, $tam)
         } finally { $fs.Close() }
         $txt = [Text.Encoding]::ASCII.GetString($buf)
-        if ($txt.Contains('Inno Setup')) { return 'inno' }
+        $uni = [Text.Encoding]::Unicode.GetString($buf)
+        if ($txt.Contains('Inno Setup') -or $uni.Contains('Inno Setup')) { return 'inno' }
         if ($txt.Contains('NullsoftInst') -or $txt.Contains('Nullsoft.NSIS')) { return 'nsis' }
-        if ($txt.Contains('Squirrel')) { return 'squirrel' }
+        if ($txt.Contains('Squirrel') -or $uni.Contains('Squirrel')) { return 'squirrel' }
         if ($txt.Contains('WixBundle') -or $txt.Contains('WixStdBA')) { return 'burn' }
     } catch {}
     return 'portatil'
