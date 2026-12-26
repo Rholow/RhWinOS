@@ -33,6 +33,24 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
 | P2.8 | Verificar com tudo isso | `Verificar.ps1` seções 11–17 |
 | P2.9 | MinhasConfiguracoes restaurada no 1º boot | pasta `MinhasConfiguracoes` na raiz da ISO/pendrive; `Importar.ps1 -PrimeiroBoot` (aceita .zip do AllyOS) |
 
+### Prompt 3 — conferência item por item com o `Optimize-AllyOS.ps1` e o `Tweaks.ps1` do kit antigo
+(conteúdo dos dois scripts mandado pela outra sessão, lido do Drive do Rholow)
+| # | Item do kit | Onde |
+|---|---|---|
+| P3.1 | 20 tarefas de fundo (faltavam KernelCeipTask e Device User) | `Config.psd1` `TarefasDesligar` (23: as 20 + FamilySafety ×2 + Sqm-Tasks que já estavam) |
+| P3.2 | Serviços extras: dmwappushservice, MapsBroker, RetailDemo, Fax, RemoteRegistry, WMPNetworkSvc (DiagTrack e WerSvc já estavam) | `Config.psd1` `ServicosDesativar` |
+| P3.3 | Registro do Tweaks: 163 valores; 162 iguais no `Config.psd1` (97 novos + 3 corrigidos: NetworkThrottlingIndex=10, MenuShowDelay="50", ordem do DirectXUserGlobalSettings) | `Config.psd1` `Registro` (aplicado offline no build, a cada boot em HKLM e a cada login em HKCU) |
+| P3.4 | Sensor de Armazenamento sem política (usuário pode mudar), configuração no HKCU `StoragePolicy` | `Config.psd1` (políticas → `Remover`) |
+| P3.5 | Recall removido | `Remove-RecallOffline` (Build-ISO) + `Remove-RhRecall` (`Ajustes -Completo`) |
+| P3.6 | OneDrive desinstalado | `Remove-RhOneDrive` (`Comum.ps1`) no `Sessao.ps1` (1 vez por usuário e de novo após atualização grande) + política `DisableFileSyncNGSC` |
+| P3.7 | fsutil disablelastaccess 1 / 8dot3name 1 / TRIM | `Set-RhSistemaArquivos` + `Set-RhTrim` (`Ajustes.ps1`, a cada boot) |
+| P3.8 | Defender: steamapps de cada biblioteca, XboxGames, D3DSCache, NVIDIA DXCache/GLCache (só NVIDIA), AMD DxCache/VkCache (só AMD), SCSKiller; CPU 20% | `Get-RhExclusoesDefender` / `Set-RhDefenderJogos` (`Comum.ps1`) |
+| P3.9 | Tira DISABLEDXMAXIMIZEDWINDOWEDMODE de todos os .exe a cada login | `Clear-RhFsoOptOut` (já existia, `Sessao.ps1`) |
+| P3.10 | SvcHostSplitThresholdInKB = RAM | `Set-RhSvcHostSplit` (`Ajustes.ps1`, a cada boot) |
+| P3.11 | StartComponentCleanup; BitLocker desligado se estiver ligado | `Invoke-RhLimpezaWinSxS` (já existia); `Disable-RhBitLockerSistema` (1º boot, uma vez) |
+| P3.12 | hypervisorlaunchtype/vsmlaunchtype off se não tiver VirtualMachinePlatform | `Set-RhSemHypervisor` (também respeita Hyper-V, Plataforma do Hipervisor e Área Restrita) |
+| P3.13 | Verificar com tudo isso | `Verificar.ps1` seção 18 (inclui "Registro do kit: X de Y") + 13 e 16 atualizadas |
+
 ## Decisões tomadas
 - Edições mantidas: **Home, Home Single Language e Pro** (notebook com chave na BIOS escolhe sozinho;
   PC sem chave mostra a escolha de edição). Escolha do **disco** fica manual de propósito (não apagar disco errado).
@@ -58,6 +76,18 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
 - Prompt 2: os scripts do kit antigo (FirstLogon, Optimize, Tweaks, ...) não foram lidos (o modo automático da sessão
   bloqueou ler/copiar esses arquivos baixados). Tudo foi refeito a partir do README, config.psd1, Build, Common,
   LosslessScaling-Settings.xml e AllyOS.winhance do kit.
+- Prompt 3: **ficaram de fora de propósito** (pedido do Rholow ou regra fixa): `DeviceForm=0x2E` (faria o PC
+  entrar no Modo Xbox), religar SysMain / `Enable-MMAgent -MemoryCompression`, `ExcludeWUDriversInQualityUpdate` e
+  `SearchOrderConfig=0` (Windows Update continua trazendo drivers), tudo do Killer/NitroSense e "RTX 3050" fixo
+  (placa dedicada vale para qualquer NVIDIA/AMD). `Scenarios\SecureBiometrics Enabled=0` também ficou de fora:
+  regra fixa "não mexer em Biometria".
+- Prompt 3: entradas que o Windows pode proteger (`Communications\ConfigureChatAutoInstall`, `TaskbarDa` com UCPD)
+  são marcadas `Opcional = $true` no `Config.psd1`: são gravadas igual (offline no build funciona), mas o Verificar
+  não conta como erro se o Windows bloquear.
+- Prompt 3: hypervisor só desliga se nada usar (WSL 2/Plataforma de Máquina Virtual, Hyper-V, Plataforma do
+  Hipervisor do Windows, Área Restrita). BitLocker: desliga uma vez no 1º boot; se o Rholow ligar depois, fica.
+- Prompt 3: OneDrive: desinstala uma vez por usuário (e de novo depois de atualização grande do Windows); se o
+  Rholow instalar de novo por conta própria na mesma versão, fica.
 - Modo `avaliacao` do workflow: usa a ISO oficial de avaliação pt-BR da Microsoft só para validar o
   processo; gera Release **rascunho** (apagar depois).
 
@@ -85,11 +115,16 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
       ISO `RhWinOS-Generico_20261226.iso` = 6,08 GB (6.524.590.080 bytes), 4 partes, SHA256
       979B8EF77EB4928FDB345B94F8C356C3E87051796508DF7F6C5EA2C7A57E2A82.
 
+- [x] Prompt 3 escrito: conferência com o Optimize/Tweaks do kit (tabela acima). Sintaxe 0 erros, BOM ok,
+      `Config.psd1` com 191 registros (0 duplicados), 44 serviços, 23 tarefas.
+- [ ] Prompt 3: build real `fonte=drive` e Release novo (em andamento).
+
 ## Próximo passo
-1. Rholow faz o teste final (`docs/TESTE_FINAL.md`) com o Release `v20261226-7`.
+1. Rholow faz o teste final (`docs/TESTE_FINAL.md`) com o Release novo do Prompt 3.
 2. Apagar o rascunho `validacao-2` na página de Releases (esta sessão não pode apagar Releases).
 3. Corrigir o que der ❌ no Verificar (mandar `C:\RhWinOS\logs`); cada push no `main` gera um Release novo.
 
 ## Histórico
 - 2026-12-26: projeto criado do zero (repositório só tinha README).
 - 2026-12-26: Prompt 2 — kit AllyOS - PC trazido e adaptado a PC genérico. Release `v20261226-7` (6,08 GB).
+- 2026-12-26: Prompt 3 — conferência item por item com o Optimize-AllyOS.ps1 e o Tweaks.ps1 do kit.

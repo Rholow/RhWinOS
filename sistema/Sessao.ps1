@@ -5,6 +5,8 @@
 #   - jogos novos na placa dedicada (so quando o PC tem duas placas)
 #   - tira o "desabilitar otimizacoes de tela cheia" de jogos novos
 #   - Steam escondida na bandeja, Defender sem escanear jogos novos
+#   - OneDrive desinstalado (uma vez por usuario e de novo depois de atualizacao grande;
+#     se o usuario instalar de novo por conta propria, fica)
 #   - Lossless Scaling: configuracao pronta com alvo = Hz da tela e
 #     instalacao em 1 clique pela Steam depois do login nela
 # Desligar: apagar a tarefa \RhWinOS\Sessao.
@@ -72,6 +74,13 @@ function Invoke-RhSessao {
         if (Test-Path $exe) { $null = & reg.exe add 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' /v Steam /t REG_SZ /d "`"$exe`" -silent" /f 2>&1 }
     } catch {}
     if (Test-RhAdmin) { try { Set-RhDefenderJogos } catch {} }
+    try {
+        $build = ''
+        try { $build = [string](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction Stop).CurrentBuild } catch {}
+        if ([string](Get-RhEstadoUsuario 'OneDriveConferido') -ne $build) {
+            if (Remove-RhOneDrive) { Set-RhEstadoUsuario 'OneDriveConferido' $build }
+        }
+    } catch {}
     try { Set-RhLossless $hz } catch {}
     return $hz
 }

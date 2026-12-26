@@ -265,6 +265,7 @@ try {
     . (Join-Path $RhRaiz 'Comum.ps1')
     . (Join-Path $RhRaiz 'Componentes.ps1')
     . (Join-Path $RhRaiz 'Sessao.ps1')
+    . (Join-Path $RhRaiz 'Ajustes.ps1')
     $temComum = $true
 } catch {}
 
@@ -317,9 +318,11 @@ Item ($temComum -and [string](Get-RhEstado 'AjustesCompletosBuild') -eq [string]
 $mpp = $null
 try { $mpp = Get-MpPreference -ErrorAction Stop } catch {}
 if ($mpp -and $temComum) {
-    $pj = @(Get-RhPastasJogos -SoExistentes)
-    $falta = @($pj | Where-Object { @($mpp.ExclusionPath) -notcontains $_ })
-    Item ($falta.Count -eq 0) 'Defender não escaneia as pastas de jogos' ("{0} pasta(s) de jogos; o Defender continua ligado" -f $pj.Count)
+    $exAtuais = @{}
+    foreach ($x in @($mpp.ExclusionPath)) { if ($x) { $exAtuais[$x.TrimEnd('\').ToLower()] = $true } }
+    $pj = @(Get-RhExclusoesDefender)
+    $falta = @($pj | Where-Object { -not $exAtuais.ContainsKey($_.TrimEnd('\').ToLower()) })
+    Item ($falta.Count -eq 0) 'Defender não escaneia jogos e caches de shader (steamapps, XboxGames, D3DSCache, NVIDIA/AMD, SCSKiller)' $(if ($falta.Count -eq 0) { "{0} pasta(s); o Defender continua ligado" -f $pj.Count } else { "faltam: " + (($falta | Select-Object -First 3) -join '; ') })
     Item ($mpp.ScanAvgCPULoadFactor -le 20 -and $mpp.EnableLowCpuPriority) 'Defender usa no máximo ~20% da CPU nas verificações' ("{0}%" -f $mpp.ScanAvgCPULoadFactor)
 } else { Item $false 'Defender: não consegui ler as preferências' 'abra como administrador' }
 Item ((Valor 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile' 'SystemResponsiveness') -eq 10 -and (Valor 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games' 'GPU Priority') -eq 8) 'Prioridade de jogos (MMCSS) ajustada'
@@ -373,8 +376,9 @@ $concluido = (Valor 'HKLM:\SOFTWARE\RhWinOS' 'Concluido') -eq 1
 Item (@($rp | Where-Object { $_.Description -like 'RhWinOS pronto*' }).Count -gt 0 -or -not $concluido) 'Ponto de restauração "RhWinOS pronto (tudo configurado)"' ("{0} ponto(s) do RhWinOS" -f $rp.Count)
 $wu = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
 Item ((Valor $wu 'SetActiveHours') -eq 1 -and (Valor $wu 'ActiveHoursStart') -eq 8 -and (Valor $wu 'ActiveHoursEnd') -eq 2) 'Windows Update não reinicia entre 8h e 2h'
-$ss = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\StorageSense'
-Item ((Valor $ss 'AllowStorageSenseGlobal') -eq 1 -and (Valor $ss 'ConfigStorageSenseDownloadsCleanupThreshold') -eq 0) 'Sensor de Armazenamento semanal (nunca apaga Downloads)'
+$ss = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'
+$ssPol = $null -ne (Valor 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\StorageSense' 'AllowStorageSenseGlobal')
+Item ((Valor $ss '01') -eq 1 -and (Valor $ss '2048') -eq 7 -and (Valor $ss '256') -eq 30 -and (Valor $ss '32') -eq 0 -and -not $ssPol) 'Sensor de Armazenamento semanal (temporários, lixeira > 30 dias, nunca apaga Downloads)' 'pode mudar em Configurações > Armazenamento'
 $pastaAj = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) 'RhWinOS - Ajustes'
 $nLnk = @(Get-ChildItem -LiteralPath $pastaAj -Filter '*.lnk' -ErrorAction SilentlyContinue).Count
 Item ($nLnk -ge 12) 'Pasta "RhWinOS - Ajustes" na área de trabalho' ("{0} atalhos" -f $nLnk)
@@ -390,6 +394,50 @@ foreach ($n in $Cfg.KillerServicos) {
     if ($s -and $s.StartType -ne 'Disabled') { $kil += $s.Name }
 }
 Item ($kil.Count -eq 0) 'Sem serviços do Killer (o driver de rede fica)' ($kil -join ', ')
+
+Secao '18. Optimize e Tweaks do kit AllyOS'
+# todas as entradas de registro do Config.psd1 (as marcadas Opcional o Windows pode proteger)
+$m32 = [int64]4294967295
+$regTot = 0; $regOk = 0; $regFalta = New-Object System.Collections.Generic.List[string]
+foreach ($e in $Cfg.Registro) {
+    if ($e.Opcional) { continue }
+    $regTot++
+    $atual = Valor ('{0}:\{1}' -f $e.Raiz, $e.Chave) $e.Nome
+    $igual = $false
+    switch ($e.Tipo) {
+        'Remover' { $igual = ($null -eq $atual) }
+        'DWord'   { if ($null -ne $atual) { try { $igual = (([int64]$atual -band $m32) -eq ([int64]$e.Valor -band $m32)) } catch {} } }
+        'String'  { $igual = ("$atual" -eq "$($e.Valor)") }
+        'Binary'  { if ($atual -is [byte[]]) { $igual = ((($atual | ForEach-Object { $_.ToString('X2') }) -join '') -eq "$($e.Valor)".ToUpper()) } }
+    }
+    if ($igual) { $regOk++ } else { $regFalta.Add($e.Nome) }
+}
+Item ($regOk -eq $regTot) 'Registro do kit (telemetria, IA, busca, visual, jogos, VBS, privacidade, SSD)' $(if ($regOk -eq $regTot) { "$regOk de $regTot" } else { "$regOk de $regTot; diferentes: " + (($regFalta | Select-Object -First 5) -join ', ') })
+$rc = $null
+try { $rc = Get-WindowsOptionalFeature -Online -FeatureName 'Recall' -ErrorAction Stop } catch {}
+Item ($null -eq $rc -or "$($rc.State)" -match '^Disabled') 'Recall removido' $(if ($rc) { "$($rc.State)" } else { 'não existe nesta versão' })
+$od = @((Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'), (Join-Path $env:ProgramFiles 'Microsoft OneDrive\OneDrive.exe'), (Join-Path ${env:ProgramFiles(x86)} 'Microsoft OneDrive\OneDrive.exe')) | Where-Object { Test-Path -LiteralPath $_ }
+Item (@($od).Count -eq 0) 'OneDrive desinstalado' ($od -join '; ')
+$fsk = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
+$la = Valor $fsk 'NtfsDisableLastAccessUpdate'
+Item ($null -ne $la -and ([int64]$la -band 1) -eq 1) 'NTFS sem gravar "último acesso" em cada leitura'
+Item ((Valor $fsk 'NtfsDisable8dot3NameCreation') -eq 1) 'NTFS sem nomes curtos 8.3'
+$ramKb = [uint64]((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1KB)
+$split = Valor 'HKLM:\SYSTEM\CurrentControlSet\Control' 'SvcHostSplitThresholdInKB'
+Item ($null -ne $split -and ([int64]$split -band $m32) -ge ($ramKb - 1024)) 'Serviços do Windows agrupados (svchost conforme a RAM)' ("{0} KB" -f $split)
+if ($temComum) {
+    $hvUso = @(Get-RhRecursosHypervisor)
+    $bcd = (& bcdedit.exe /enum '{current}' 2>&1) -join "`n"
+    if ($hvUso.Count -gt 0) { Item $true 'Hypervisor' ("fica ligado: {0} está ativado" -f ($hvUso -join ', ')) }
+    else { Item ($bcd -match '(?im)^hypervisorlaunchtype\s+Off') 'Hypervisor desligado na inicialização (sem WSL 2/Hyper-V ativados)' 'vale depois de reiniciar' }
+}
+$bl = $null
+try { $bl = Get-CimInstance -Namespace 'root\cimv2\Security\MicrosoftVolumeEncryption' -ClassName Win32_EncryptableVolume -Filter "DriveLetter='$env:SystemDrive'" -ErrorAction Stop } catch {}
+$blTxt = switch ($bl.ConversionStatus) { 0 { 'descriptografado' } 1 { 'criptografado' } 2 { 'criptografando' } 3 { 'descriptografando (em segundo plano)' } default { 'sem BitLocker nesta edição' } }
+Item ($null -eq $bl -or $bl.ConversionStatus -in @(0, 3)) 'BitLocker desligado no disco do Windows' $blTxt
+$priSep = Valor 'HKLM:\SYSTEM\CurrentControlSet\Control\PriorityControl' 'Win32PrioritySeparation'
+Item ($priSep -eq 38) 'Prioridade do programa em primeiro plano (0x26)'
+Item ((Valor 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled') -eq 0) 'Inicialização rápida desligada (desligar = desligar de verdade)'
 
 # ---------------------------------------------------------------------
 Secao 'Estado do 1º boot'

@@ -288,6 +288,18 @@ function Enable-NetFx3Offline {
     if ($c -eq 0 -or $c -eq 3010) { Write-Host '  .NET 3.5 ligado na imagem' } else { Write-Host "::warning::.NET 3.5 offline falhou (código $c); o 1º boot liga." }
 }
 
+function Remove-RecallOffline {
+    # Recall (kit AllyOS / Optimize): recurso removido da imagem, se esta versao do Windows tiver
+    $ErrorActionPreference = 'Continue'
+    $info = (& dism.exe /English "/Image:$Mnt" /Get-FeatureInfo /FeatureName:Recall 2>&1) -join "`n"
+    if ($LASTEXITCODE -ne 0 -or $info -notmatch '(?m)^State : (\S+)') { $ErrorActionPreference = 'Stop'; Write-Host '  Recall: não existe nesta imagem'; return }
+    if ($Matches[1] -eq 'DisabledWithPayloadRemoved') { $ErrorActionPreference = 'Stop'; Write-Host '  Recall: já removido'; return }
+    $null = & dism.exe /English "/Image:$Mnt" /Disable-Feature /FeatureName:Recall /Remove 2>&1
+    $c = $LASTEXITCODE
+    $ErrorActionPreference = 'Stop'
+    if ($c -eq 0 -or $c -eq 3010) { Write-Host '  Recall removido da imagem' } else { Write-Host "::warning::Recall offline falhou (código $c); o 1º boot remove." }
+}
+
 function Remove-CapacidadesOffline {
     $ErrorActionPreference = 'Continue'
     $txt = (& dism.exe /English "/Image:$Mnt" /Get-Capabilities 2>&1) -join "`n"
@@ -332,6 +344,7 @@ foreach ($ed in $edicoes) {
         Copy-Item "$Carga\Verificar.ps1" "$desk\Verificar.ps1" -Force
         Remove-AppsOffline
         Remove-CapacidadesOffline
+        Remove-RecallOffline
         Enable-NetFx3Offline
         Mount-Colmeias; $colmeias = $true
         $sel = (& reg.exe query 'HKLM\RH_SYS\Select' /v Current 2>&1) -join ' '

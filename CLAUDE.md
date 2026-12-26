@@ -47,15 +47,15 @@ Dono: Rholow. Repositório `Rholow/RhWinOS`, ramo `main`.
 | `sistema/PrimeiroBoot.ps1` | Tarefa a cada login até concluir: driver de vídeo, componentes, Store, apps do kit, otimizações completas, MinhasConfiguracoes, ponto de restauração. |
 | `sistema/Drivers-GPU.ps1` | Driver oficial Intel/AMD/NVIDIA pelo ID da placa. |
 | `sistema/Componentes.ps1` | VC++/DirectX/.NET/XNA/OpenAL/Steam/7-Zip (winget), Xbox/Gaming Services/Identity/Game Bar (Store), Winhance, HelixSR, SCSKiller, NVIDIA App. `-Tudo` = atalho "Instalar o que faltou". |
-| `sistema/Ajustes.ps1` | Tarefas de fundo, TRIM, Defender nos jogos, FSO, Killer; `-Completo`: armazenamento reservado + WinSxS. |
-| `sistema/Sessao.ps1` | Tarefa a cada login (2 min, sem janela): HKCU, Hz máximo, placa dedicada, Steam na bandeja, Lossless. |
+| `sistema/Ajustes.ps1` | Tarefas de fundo, TRIM, fsutil (último acesso/8.3), svchost pela RAM, hypervisor off (se nada usa), Defender nos jogos, FSO, Killer; `-Completo`: armazenamento reservado, Recall, BitLocker (1 vez), WinSxS. |
+| `sistema/Sessao.ps1` | Tarefa a cada login (2 min, sem janela): HKCU, Hz máximo, placa dedicada, Steam na bandeja, OneDrive fora, Lossless. |
 | `sistema/Manter.ps1` | Tarefa SYSTEM a cada boot: serviços, energia 90%, ajustes, remove ASUS/Acer/Killer; tudo de novo após atualização grande. |
 | `sistema/Restauracao.ps1`, `AtualizarApps.ps1`, `Limpeza.ps1` | Tarefas semanais (domingo / quarta 03:30 / sábado), só na tomada. |
 | `sistema/Exportar.ps1`, `Importar.ps1` | Backup "MinhasConfiguracoes" (.zip em Documentos\RhWinOS-Backup; restaurado do pendrive no 1º boot). |
 | `sistema/Descoberta.ps1`, `Reaplicar.ps1`, `Tela.ps1`, `ModoXbox.ps1` | Atalhos da pasta "RhWinOS - Ajustes". |
 | `sistema/RhWinOS.winhance` | Configuração do Winhance revisada (sem SysMain, energia, remoção de Xbox/Store/Edge, Modo Xbox no boot). |
 | `sistema/LosslessScaling-Settings.xml` | Modelo do Lossless (`{HZ}` = Hz da tela). |
-| `sistema/Verificar.ps1` | ✅/❌ de cada item (vai também para a área de trabalho pública). |
+| `sistema/Verificar.ps1` | ✅/❌ de cada item (vai também para a área de trabalho pública). Seção 18 confere todo o `Registro` do `Config.psd1` (menos os `Opcional`). |
 | `docs/PLANO.md` | Plano / onde parou / próximo passo. |
 | `docs/TESTE_FINAL.md` | Lista do teste final no notebook. |
 
@@ -63,7 +63,10 @@ Dono: Rholow. Repositório `Rholow/RhWinOS`, ramo `main`.
 - Scripts `.ps1`/`.psd1` em **UTF-8 com BOM** (o PowerShell 5.1 do Windows precisa disso para acentos).
 - Scripts do sistema rodam no **Windows PowerShell 5.1**; o build roda no **pwsh 7** do runner.
 - Antes de push, checar sintaxe com o parser do PowerShell (`[Parser]::ParseFile`).
-- Serviço/registro novo: adicionar só no `Config.psd1` (build, Instalar, Manter e Verificar leem dele).
+- Serviço/registro novo: adicionar só no `Config.psd1` (build, Instalar, Manter, Sessao e Verificar leem dele).
+  Chave que o Windows pode proteger: `Opcional = $true` (o Verificar não conta como erro).
+- Prompt 3 (kit Optimize/Tweaks): **não** trazer `DeviceForm`, SysMain/MemoryCompression, exclusão de drivers do
+  Windows Update, Killer/NitroSense, "RTX 3050" fixo, nem `SecureBiometrics` (regra da Biometria).
 - Mensagens para o usuário em português do Brasil.
 - Funções que devolvem lista: não usar `return ,$lista` quando o chamador usa pipeline (`@(f | ...)`);
   atribua primeiro (`$x = f`) ou devolva sem a vírgula.

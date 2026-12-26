@@ -443,24 +443,43 @@ function Get-RhPastaSteam {
     return ($s -replace '/', '\')
 }
 
+# Lista sem repetidos, sem diferenciar maiusculas (a Steam grava o caminho em minusculas no registro)
+function Get-RhUnicos([string[]]$Itens) {
+    $vistos = @{}
+    $saida = New-Object Collections.Generic.List[string]
+    foreach ($i in $Itens) {
+        if (-not $i) { continue }
+        $k = $i.TrimEnd('\').ToLower()
+        if ($vistos.ContainsKey($k)) { continue }
+        $vistos[$k] = $true
+        $saida.Add($i.TrimEnd('\'))
+    }
+    return $saida.ToArray()
+}
+
+# Bibliotecas da Steam (pasta da Steam + as do libraryfolders.vdf)
+function Get-RhBibliotecasSteam {
+    $steam = Get-RhPastaSteam
+    $libs = New-Object Collections.Generic.List[string]
+    $libs.Add($steam)
+    $vdf = $null
+    try { $vdf = Get-Content ([IO.Path]::Combine($steam, 'steamapps\libraryfolders.vdf')) -Raw -ErrorAction Stop } catch {}
+    if ($vdf) {
+        foreach ($m in [regex]::Matches($vdf, '"path"\s+"([^"]+)"')) { $libs.Add(($m.Groups[1].Value -replace '\\\\', '\').TrimEnd('\')) }
+    }
+    return (Get-RhUnicos $libs.ToArray())
+}
+
 function Get-RhPastasJogos([switch]$SoExistentes) {
     $lista = New-Object Collections.Generic.List[string]
-    $steam = Get-RhPastaSteam
-    $lista.Add((Join-Path $steam 'steamapps\common'))
-    $vdf = $null
-    try { $vdf = Get-Content (Join-Path $steam 'steamapps\libraryfolders.vdf') -Raw -ErrorAction Stop } catch {}
-    if ($vdf) {
-        foreach ($m in [regex]::Matches($vdf, '"path"\s+"([^"]+)"')) {
-            $lista.Add((Join-Path ($m.Groups[1].Value -replace '\\\\', '\') 'steamapps\common'))
-        }
-    }
+    foreach ($b in (Get-RhBibliotecasSteam)) { $lista.Add(([IO.Path]::Combine($b, 'steamapps\common'))) }
     $letras = @(Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue | Where-Object { $_.Root -match '^[A-Z]:\\$' } | ForEach-Object { $_.Root.Substring(0, 1) })
     foreach ($p in $RhCfg.PastasJogos) {
         $e = [Environment]::ExpandEnvironmentVariables($p)
         if ($e.StartsWith('?:')) { foreach ($l in $letras) { $lista.Add($l + $e.Substring(1)) } }
         else { $lista.Add($e) }
     }
-    $saida = @($lista | Select-Object -Unique)
+    $saida = @(Get-RhUnicos $lista.ToArray())
     if ($SoExistentes) { $saida = @($saida | Where-Object { Test-Path -LiteralPath $_ }) }
     return $saida
 }
@@ -551,18 +570,65 @@ function Clear-RhFsoOptOut {
 # Defender: nao escaneia as pastas de jogos e usa no maximo ~20% da CPU
 # (o Defender continua ligado com protecao em tempo real)
 # ---------------------------------------------------------------------
+# Pastas que o Defender nao escaneia (como no Optimize do kit):
+#   steamapps inteiro de cada biblioteca, XboxGames, demais lojas, e os caches de shader
+#   (D3DSCache, NVIDIA DXCache/GLCache, AMD DxCache/VkCache) e o SCSKiller de cada usuario
+function Get-RhExclusoesDefender {
+    $lista = New-Object Collections.Generic.List[string]
+    foreach ($b in (Get-RhBibliotecasSteam)) { $lista.Add(([IO.Path]::Combine($b, 'steamapps'))) }
+    foreach ($p in (Get-RhPastasJogos -SoExistentes)) { if ($p -notmatch '(?i)\\steamapps\\common$') { $lista.Add($p) } }
+    $nv = Test-RhTemPlaca 'NVIDIA'
+    $amd = Test-RhTemPlaca 'AMD'
+    $locais = New-Object Collections.Generic.List[string]
+    foreach ($u in @(Get-ChildItem (Join-Path $env:SystemDrive 'Users') -Directory -Force -ErrorAction SilentlyContinue)) {
+        if ($u.Name -in @('Public', 'Default', 'Default User', 'All Users')) { continue }
+        $la = Join-Path $u.FullName 'AppData\Local'
+        if (Test-Path -LiteralPath $la) { $locais.Add($la) }
+    }
+    if ($env:LOCALAPPDATA -and $env:LOCALAPPDATA -notmatch '(?i)systemprofile') { $locais.Add($env:LOCALAPPDATA) }
+    foreach ($la in (Get-RhUnicos $locais.ToArray())) {
+        $lista.Add(([IO.Path]::Combine($la, 'D3DSCache')))
+        $lista.Add(([IO.Path]::Combine($la, 'SCSKiller')))
+        if ($nv) { $lista.Add(([IO.Path]::Combine($la, 'NVIDIA\DXCache'))); $lista.Add(([IO.Path]::Combine($la, 'NVIDIA\GLCache'))) }
+        if ($amd) { $lista.Add(([IO.Path]::Combine($la, 'AMD\DxCache'))); $lista.Add(([IO.Path]::Combine($la, 'AMD\VkCache'))) }
+    }
+    return (Get-RhUnicos $lista.ToArray())
+}
+
 function Set-RhDefenderJogos {
     try { Set-MpPreference -ScanAvgCPULoadFactor 20 -EnableLowCpuPriority $true -ErrorAction Stop } catch {
         Write-RhLog "Defender: limite de CPU não aplicado ($($_.Exception.Message))" 'Yellow'
     }
-    $atuais = @()
-    try { $atuais = @((Get-MpPreference -ErrorAction Stop).ExclusionPath) } catch {}
+    $atuais = @{}
+    try { foreach ($x in @((Get-MpPreference -ErrorAction Stop).ExclusionPath)) { if ($x) { $atuais[$x.TrimEnd('\').ToLower()] = $true } } } catch {}
     $novas = 0
-    foreach ($p in (Get-RhPastasJogos -SoExistentes)) {
-        if ($atuais -contains $p) { continue }
+    foreach ($p in (Get-RhExclusoesDefender)) {
+        if ($atuais.ContainsKey($p.TrimEnd('\').ToLower())) { continue }
         try { Add-MpPreference -ExclusionPath $p -ErrorAction Stop; $novas++ } catch {}
     }
-    if ($novas -gt 0) { Write-RhLog "Defender: $novas pasta(s) de jogos sem escaneamento." }
+    if ($novas -gt 0) { Write-RhLog "Defender: $novas pasta(s) de jogos/caches sem escaneamento (Defender continua ligado)." }
+}
+
+# OneDrive desinstalado (como no Optimize do kit). Roda na sessao do usuario.
+# Devolve $true (desinstalou ou nao tinha) ou $false (so da para tirar como administrador).
+function Remove-RhOneDrive {
+    $porUsuario = Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'
+    $maquina = @((Join-Path $env:ProgramFiles 'Microsoft OneDrive\OneDrive.exe'),
+                 (Join-Path ${env:ProgramFiles(x86)} 'Microsoft OneDrive\OneDrive.exe')) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
+    $temUsuario = Test-Path -LiteralPath $porUsuario
+    $temMaquina = @($maquina).Count -gt 0
+    if (-not $temUsuario -and -not $temMaquina) { return $true }
+    if ($temMaquina -and -not $temUsuario -and -not (Test-RhAdmin)) { return $false }
+    Get-Process -Name OneDrive -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+    $setups = @((Join-Path $env:SystemRoot 'System32\OneDriveSetup.exe'), (Join-Path $env:SystemRoot 'SysWOW64\OneDriveSetup.exe'))
+    $setups += @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\*\OneDriveSetup.exe'), (Join-Path $env:ProgramFiles 'Microsoft OneDrive\*\OneDriveSetup.exe') -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    $s = @($setups | Where-Object { $_ -and (Test-Path -LiteralPath $_) }) | Select-Object -First 1
+    if (-not $s) { return $true }
+    $arg = '/uninstall'
+    if ($temMaquina -and (Test-RhAdmin)) { $arg = '/uninstall /allusers' }
+    $c = Invoke-RhComTempo -Arquivo $s -Argumentos $arg -Minutos 10
+    Write-RhLog "OneDrive: desinstalado (código $c)."
+    return $true
 }
 
 # ---------------------------------------------------------------------

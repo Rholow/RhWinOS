@@ -48,6 +48,13 @@
         @{ Nome = 'UevAgentService';        Rotulo = 'Virtualização da Experiência do Usuário' }
         @{ Nome = 'AppVClient';             Rotulo = 'Cliente Microsoft App-V (virtualização)' }
         @{ Nome = 'DiagTrack';              Rotulo = 'Telemetria (Experiências do Usuário Conectado)' }
+        # Kit AllyOS (Optimize): servicos extras
+        @{ Nome = 'dmwappushservice';       Rotulo = 'Roteamento de mensagens WAP Push (telemetria)' }
+        @{ Nome = 'MapsBroker';             Rotulo = 'Gerenciador de mapas baixados' }
+        @{ Nome = 'RetailDemo';             Rotulo = 'Demonstração de varejo' }
+        @{ Nome = 'Fax';                    Rotulo = 'Fax' }
+        @{ Nome = 'RemoteRegistry';         Rotulo = 'Registro remoto' }
+        @{ Nome = 'WMPNetworkSvc';          Rotulo = 'Compartilhamento de rede do Windows Media Player' }
     )
 
     # Edge Update fica em Manual (nao Desativado)
@@ -146,7 +153,7 @@
         @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\FileSystem'; Nome = 'LongPathsEnabled'; Tipo = 'DWord'; Valor = 1 }
         # Prioridade de jogos (MMCSS)
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Nome = 'SystemResponsiveness'; Tipo = 'DWord'; Valor = 10 }
-        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Nome = 'NetworkThrottlingIndex'; Tipo = 'DWord'; Valor = '0xffffffff' }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; Nome = 'NetworkThrottlingIndex'; Tipo = 'DWord'; Valor = 10 }
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'; Nome = 'GPU Priority'; Tipo = 'DWord'; Valor = 8 }
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'; Nome = 'Priority'; Tipo = 'DWord'; Valor = 6 }
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'; Nome = 'Scheduling Category'; Tipo = 'String'; Valor = 'High' }
@@ -157,12 +164,13 @@
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nome = 'ActiveHoursStart'; Tipo = 'DWord'; Valor = 8 }
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'; Nome = 'ActiveHoursEnd'; Tipo = 'DWord'; Valor = 2 }
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU'; Nome = 'NoAutoRebootWithLoggedOnUsers'; Tipo = 'DWord'; Valor = 1 }
-        # Limpeza semanal do SSD pelo Sensor de Armazenamento: temporarios, lixeira > 30 dias, Downloads NUNCA
-        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'AllowStorageSenseGlobal'; Tipo = 'DWord'; Valor = 1 }
-        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseGlobalCadence'; Tipo = 'DWord'; Valor = 7 }
-        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'AllowStorageSenseTemporaryFilesCleanup'; Tipo = 'DWord'; Valor = 1 }
-        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseRecycleBinCleanupThreshold'; Tipo = 'DWord'; Valor = 30 }
-        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseDownloadsCleanupThreshold'; Tipo = 'DWord'; Valor = 0 }
+        # Sensor de Armazenamento do jeito do kit: SEM politica (o usuario pode mudar em Configuracoes);
+        # a configuracao semanal fica no HKCU (StoragePolicy, mais abaixo)
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'AllowStorageSenseGlobal'; Tipo = 'Remover' }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseGlobalCadence'; Tipo = 'Remover' }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'AllowStorageSenseTemporaryFilesCleanup'; Tipo = 'Remover' }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseRecycleBinCleanupThreshold'; Tipo = 'Remover' }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\StorageSense'; Nome = 'ConfigStorageSenseDownloadsCleanupThreshold'; Tipo = 'Remover' }
         # Pontos de restauracao: permite criar mais de um por dia (o semanal e o "RhWinOS pronto")
         @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'; Nome = 'SystemRestorePointCreationFrequency'; Tipo = 'DWord'; Valor = 0 }
 
@@ -176,7 +184,7 @@
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\GameDVR'; Nome = 'AppCaptureEnabled'; Tipo = 'DWord'; Valor = 0 }
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\GameDVR'; Nome = 'HistoricalCaptureEnabled'; Tipo = 'DWord'; Valor = 0 }
         # Taxa de atualizacao variavel + otimizacao de jogos em janela
-        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\DirectX\UserGpuPreferences'; Nome = 'DirectXUserGlobalSettings'; Tipo = 'String'; Valor = 'VRROptimizeEnable=1;SwapEffectUpgradeEnable=1;' }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\DirectX\UserGpuPreferences'; Nome = 'DirectXUserGlobalSettings'; Tipo = 'String'; Valor = 'SwapEffectUpgradeEnable=1;VRROptimizeEnable=1;' }
         # Modo Xbox: app Xbox como aplicativo inicial (sem marcar o PC como portatil = nao entra sozinho)
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\GamingConfiguration'; Nome = 'GamingHomeApp'; Tipo = 'String'; Valor = 'Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App' }
         # Privacidade / sugestoes
@@ -211,7 +219,7 @@
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects'; Nome = 'VisualFXSetting'; Tipo = 'DWord'; Valor = 3 }
         @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'UserPreferencesMask'; Tipo = 'Binary'; Valor = '9012038010000000' }
         @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop\WindowMetrics'; Nome = 'MinAnimate'; Tipo = 'String'; Valor = '0' }
-        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'MenuShowDelay'; Tipo = 'String'; Valor = '0' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'MenuShowDelay'; Tipo = 'String'; Valor = '50' }
         @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'DragFullWindows'; Tipo = 'String'; Valor = '1' }
         @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'FontSmoothing'; Tipo = 'String'; Valor = '2' }
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'TaskbarAnimations'; Tipo = 'DWord'; Valor = 0 }
@@ -219,32 +227,145 @@
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'ListviewAlphaSelect'; Tipo = 'DWord'; Valor = 1 }
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'IconsOnly'; Tipo = 'DWord'; Valor = 0 }
         @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\DWM'; Nome = 'EnableAeroPeek'; Tipo = 'DWord'; Valor = 0 }
+
+        # =========== Kit AllyOS (Prompt 3): o que faltava do Tweaks.ps1 ===========
+        # Opcional = $true: o Windows pode proteger a chave; o Verificar nao conta como erro
+        # Telemetria e privacidade
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\System'; Nome = 'EnableActivityFeed'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\System'; Nome = 'PublishUserActivities'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\System'; Nome = 'UploadUserActivities'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\System'; Nome = 'AllowClipboardHistory'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\System'; Nome = 'AllowCrossDeviceClipboard'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\AppCompat'; Nome = 'DisableInventory'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows\Windows Error Reporting'; Nome = 'Disabled'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\Messaging'; Nome = 'AllowMessageSync'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\SettingSync'; Nome = 'DisableSettingSync'; Tipo = 'DWord'; Valor = 2 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\SettingSync'; Nome = 'DisableSettingSyncUserOverride'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\TabletPC'; Nome = 'PreventHandwritingDataSharing'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports'; Nome = 'PreventHandwritingErrorReports'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors'; Nome = 'DisableWindowsLocationProvider'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\InputPersonalization'; Nome = 'AllowInputPersonalization'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\WMI\Autologger\AutoLogger-Diagtrack-Listener'; Nome = 'Start'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Policies\Microsoft\Windows\CloudContent'; Nome = 'DisableWindowsSpotlightFeatures'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Policies\Microsoft\Windows\CloudContent'; Nome = 'DisableTailoredExperiencesWithDiagnosticData'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.Suggested'; Nome = 'Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Mobility'; Nome = 'OptedIn'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\InputPersonalization'; Nome = 'RestrictImplicitTextCollection'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\InputPersonalization'; Nome = 'RestrictImplicitInkCollection'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Personalization\Settings'; Nome = 'AcceptedPrivacyPolicy'; Tipo = 'DWord'; Valor = 0 }
+        # IA (Copilot/Recall), OneDrive, Teams e Edge (o Edge fica instalado)
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot'; Nome = 'TurnOffWindowsCopilot'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Policies\Microsoft\Windows\WindowsCopilot'; Nome = 'TurnOffWindowsCopilot'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsAI'; Nome = 'DisableAIDataAnalysis'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\WindowsAI'; Nome = 'AllowRecallEnablement'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\CloudContent'; Nome = 'DisableConsumerAccountStateContent'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\OneDrive'; Nome = 'DisableFileSyncNGSC'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Communications'; Nome = 'ConfigureChatAutoInstall'; Tipo = 'DWord'; Valor = 0; Opcional = $true }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Edge'; Nome = 'PersonalizationReportingEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Edge'; Nome = 'DiagnosticData'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Edge'; Nome = 'EdgeShoppingAssistantEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Edge'; Nome = 'HubsSidebarEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\MicrosoftEdge\Main'; Nome = 'AllowPrelaunch'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\MicrosoftEdge\TabPreloader'; Nome = 'AllowTabPreloading'; Tipo = 'DWord'; Valor = 0 }
+        # Busca e menu Iniciar sem web/propaganda
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\Windows Search'; Nome = 'AllowCortana'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\Windows Search'; Nome = 'DisableWebSearch'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\Windows Search'; Nome = 'ConnectedSearchUseWeb'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Policies\Microsoft\Windows\Explorer'; Nome = 'DisableSearchBoxSuggestions'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Nome = 'ContentDeliveryAllowed'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Nome = 'FeatureManagementEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Nome = 'PreInstalledAppsEverEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Nome = 'RotatingLockScreenOverlayEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Nome = 'SubscribedContent-338387Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Nome = 'SubscribedContent-338393Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'; Nome = 'SubscribedContent-353698Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement'; Nome = 'ScoobeSystemSettingEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Search'; Nome = 'BingSearchEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\SearchSettings'; Nome = 'IsDynamicSearchBoxEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\SearchSettings'; Nome = 'IsDeviceSearchHistoryEnabled'; Tipo = 'DWord'; Valor = 0 }
+        # Visual: tema escuro, sem transparencia, barra de tarefas e Explorer limpos
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Nome = 'AppsUseLightTheme'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Nome = 'SystemUsesLightTheme'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize'; Nome = 'EnableTransparency'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'TaskbarDa'; Tipo = 'DWord'; Valor = 0; Opcional = $true }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'ShowTaskViewButton'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'ShowCopilotButton'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'HideFileExt'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'LaunchTo'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'Start_IrisRecommendations'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'Start_AccountNotifications'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'Start_TrackProgs'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'Start_TrackDocs'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'; Nome = 'ShowSyncProviderNotifications'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Search'; Nome = 'SearchboxTaskbarMode'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer'; Nome = 'ShowRecent'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\Explorer'; Nome = 'ShowFrequent'; Tipo = 'DWord'; Valor = 0 }
+        # Jogos: prioridade de primeiro plano (0x26)
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\PriorityControl'; Nome = 'Win32PrioritySeparation'; Tipo = 'DWord'; Valor = 38 }
+        # VBS completo (Integridade da memoria, Credential Guard, System Guard, Kernel Shadow Stacks)
+        # SecureBiometrics fica como esta: regra do Rholow, nao mexer em Biometria
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard'; Nome = 'RequirePlatformSecurityFeatures'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard'; Nome = 'Locked'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; Nome = 'WasEnabledBy'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity'; Nome = 'Locked'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\KernelShadowStacks'; Nome = 'Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\CredentialGuard'; Nome = 'Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\SystemGuard'; Nome = 'Enabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; Nome = 'LsaCfgFlags'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; Nome = 'ConfigureSystemGuardLaunch'; Tipo = 'DWord'; Valor = 2 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; Nome = 'ConfigureKernelShadowStacksLaunch'; Tipo = 'DWord'; Valor = 0 }
+        # Teclado, mouse e desligamento rapido
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Accessibility\StickyKeys'; Nome = 'Flags'; Tipo = 'String'; Valor = '506' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Accessibility\Keyboard Response'; Nome = 'Flags'; Tipo = 'String'; Valor = '122' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Accessibility\ToggleKeys'; Nome = 'Flags'; Tipo = 'String'; Valor = '58' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Mouse'; Nome = 'MouseSpeed'; Tipo = 'String'; Valor = '0' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Mouse'; Nome = 'MouseThreshold1'; Tipo = 'String'; Valor = '0' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Mouse'; Nome = 'MouseThreshold2'; Tipo = 'String'; Valor = '0' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'AutoEndTasks'; Tipo = 'String'; Valor = '1' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'HungAppTimeout'; Tipo = 'String'; Valor = '2000' }
+        @{ Raiz = 'HKCU'; Chave = 'Control Panel\Desktop'; Nome = 'WaitToKillAppTimeout'; Tipo = 'String'; Valor = '2000' }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control'; Nome = 'WaitToKillServiceTimeout'; Tipo = 'String'; Valor = '2000' }
+        # Sistema: inicializacao rapida off, assistencia remota off, Otimizacao de Entrega so HTTP
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\Session Manager\Power'; Nome = 'HiberbootEnabled'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SYSTEM\CurrentControlSet\Control\Remote Assistance'; Nome = 'fAllowToGetHelp'; Tipo = 'DWord'; Valor = 0 }
+        @{ Raiz = 'HKLM'; Chave = 'SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization'; Nome = 'DODownloadMode'; Tipo = 'DWord'; Valor = 0 }
+        # Sensor de Armazenamento semanal: temporarios, lixeira > 30 dias, Downloads NUNCA
+        @{ Raiz = 'HKCU'; Chave = 'Software\Policies\Microsoft\Windows\StorageSense'; Nome = 'AllowStorageSenseGlobal'; Tipo = 'Remover' }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; Nome = '01'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; Nome = '04'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; Nome = '08'; Tipo = 'DWord'; Valor = 1 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; Nome = '256'; Tipo = 'DWord'; Valor = 30 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; Nome = '2048'; Tipo = 'DWord'; Valor = 7 }
+        @{ Raiz = 'HKCU'; Chave = 'Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy'; Nome = '32'; Tipo = 'DWord'; Valor = 0 }
     )
 
-    # ---- Kit AllyOS (Prompt 2): 20 tarefas de fundo desligadas ----
+    # ---- Kit AllyOS: as 20 tarefas de fundo do Optimize.ps1 + 3 extras do RhWinOS ----
     # (so as tarefas; o servico Agendador de Tarefas continua intocado)
     TarefasDesligar = @(
         '\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser'
         '\Microsoft\Windows\Application Experience\ProgramDataUpdater'
-        '\Microsoft\Windows\Application Experience\MareBackup'
         '\Microsoft\Windows\Application Experience\StartupAppTask'
         '\Microsoft\Windows\Application Experience\PcaPatchDbTask'
+        '\Microsoft\Windows\Application Experience\MareBackup'
         '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator'
         '\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip'
+        '\Microsoft\Windows\Customer Experience Improvement Program\KernelCeipTask'
         '\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector'
-        '\Microsoft\Windows\DiskFootprint\Diagnostics'
         '\Microsoft\Windows\Feedback\Siuf\DmClient'
         '\Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload'
-        '\Microsoft\Windows\Windows Error Reporting\QueueReporting'
-        '\Microsoft\Windows\Autochk\Proxy'
         '\Microsoft\Windows\Maps\MapsUpdateTask'
         '\Microsoft\Windows\Maps\MapsToastTask'
-        '\Microsoft\Windows\Shell\FamilySafetyMonitor'
-        '\Microsoft\Windows\Shell\FamilySafetyRefreshTask'
+        '\Microsoft\Windows\Windows Error Reporting\QueueReporting'
+        '\Microsoft\Windows\Autochk\Proxy'
+        '\Microsoft\Windows\Device Information\Device'
+        '\Microsoft\Windows\Device Information\Device User'
         '\Microsoft\Windows\Power Efficiency Diagnostics\AnalyzeSystem'
         '\Microsoft\Windows\Maintenance\WinSAT'
+        '\Microsoft\Windows\DiskFootprint\Diagnostics'
+        # extras do RhWinOS (ja estavam desligadas desde o Prompt 2)
+        '\Microsoft\Windows\Shell\FamilySafetyMonitor'
+        '\Microsoft\Windows\Shell\FamilySafetyRefreshTask'
         '\Microsoft\Windows\PI\Sqm-Tasks'
-        '\Microsoft\Windows\Device Information\Device'
     )
 
     # ---- Kit AllyOS (Prompt 2): componentes que os jogos precisam (winget) ----

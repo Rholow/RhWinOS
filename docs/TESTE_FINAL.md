@@ -56,6 +56,9 @@ Abra **Verificar RhWinOS**. Tudo deve sair ✅:
 - [ ] 16. Tarefas de manutenção, ponto de restauração, Windows Update sem reiniciar 8h-2h, Sensor de Armazenamento,
       pasta "RhWinOS - Ajustes", atalho "Reaplicar otimizações", MinhasConfiguracoes conferida.
 - [ ] 17. Sem serviços do Killer.
+- [ ] 18. Optimize/Tweaks do kit: "Registro do kit X de X"; Recall removido; OneDrive desinstalado; NTFS sem
+      "último acesso" e sem 8.3; svchost conforme a RAM; hypervisor desligado (ou "fica ligado" se usar WSL 2/Hyper-V);
+      BitLocker desligado; prioridade 0x26; inicialização rápida desligada.
 
 ## E. Conferência manual rápida
 - [ ] Painel de Controle > Opções de Energia > Alterar configurações avançadas >
@@ -73,4 +76,9 @@ Abra **Verificar RhWinOS**. Tudo deve sair ✅:
       Verificar continua ✅ (SysMain desativado, energia 90%, Xbox/Store/Edge presentes, boot na área de trabalho).
 - [ ] Cada atalho da pasta **RhWinOS - Ajustes** abre e funciona (Exportar cria o .zip em Documentos\RhWinOS-Backup).
 - [ ] Notebook com duas placas: um jogo da Steam roda na placa dedicada (Configurações > Tela > Elementos gráficos).
+- [ ] Tema escuro, sem transparência; barra de tarefas sem Visão de Tarefas/Widgets/Copilot; busca sem Bing/web;
+      Explorer abre em "Este Computador" mostrando extensões; Iniciar sem recomendações.
+- [ ] Teclas de aderência não abrem ao apertar Shift 5 vezes; mouse sem aceleração.
+- [ ] Configurações > Sistema > Armazenamento > Sensor de Armazenamento: ligado, semanal, lixeira 30 dias,
+      Downloads "Nunca" (dá para mudar).
 - [ ] Reiniciar 2 vezes: tudo continua ✅ no Verificar.
