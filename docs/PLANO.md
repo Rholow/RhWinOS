@@ -72,7 +72,11 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
       `Resolver-Drivers` (NVIDIA App de reserva) e LEIA-ME atualizados. Sintaxe conferida (0 erros), BOM conferido.
 - [ ] Validação `fonte=avaliacao` (run 51976496525, código do Prompt 1, ramo `claude/dreamy-wright-9nq5q2`).
       Depois apagar o Release rascunho `validacao-*`.
-- [ ] Build real `fonte=drive` com o Prompt 2 (o push no `main` cancela o run 51980425948 do Prompt 1, combinado).
+- [x] Revisão do Prompt 2: backup do pendrive copiado já na instalação (o pendrive pode sair no 1º boot),
+      código 0x8A150014 da winget não conta como ok, NVIDIA App com opções silenciosas conhecidas, Killer só
+      SoftwareComponent, detecção de instalador também em UTF-16.
+- [ ] Build real `fonte=drive` com o Prompt 2: run **51986103516** (commit 5fe7664, push no `main`).
+      Os runs 51980425948 / 51985611975 / 51985962512 foram cancelados pelos pushes seguintes (combinado).
 
 ## Próximo passo
 1. Acompanhar o build real do push do Prompt 2; se falhar, ler o log do job, corrigir e dar push de novo
