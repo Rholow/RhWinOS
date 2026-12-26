@@ -100,6 +100,12 @@ if (-not $Garantir) {
     Set-RhEstado 'InstaladoEm' (Get-Date -Format 's')
 }
 
+# ---- backup MinhasConfiguracoes do pendrive (copia agora: o pendrive ainda esta no PC) ----
+try {
+    . (Join-Path $RhRaiz 'Importar.ps1')
+    Copy-RhMinhasConfiguracoesLocal
+} catch { Write-RhLog "MinhasConfiguracoes: $($_.Exception.Message)" 'Yellow' }
+
 # ---- tarefas agendadas ----
 $usuarios = '      <GroupId>S-1-5-32-545</GroupId>'
 $sistema  = '      <UserId>S-1-5-18</UserId>'

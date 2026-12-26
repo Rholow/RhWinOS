@@ -26,6 +26,22 @@ function Find-RhMinhasConfiguracoes {
     return @($achados | Sort-Object LastWriteTime -Descending | Select-Object -First 1)
 }
 
+# Copia o .zip mais novo do pendrive para C:\RhWinOS\MinhasConfiguracoes (so o dono e o sistema leem).
+# Roda na instalacao (specialize) e no comeco do 1o boot: o pendrive ainda esta no PC.
+function Copy-RhMinhasConfiguracoesLocal {
+    $local = Join-Path $RhRaiz 'MinhasConfiguracoes'
+    if ((Get-RhEstado 'MinhasConfiguracoes') -eq 'ok') { return }
+    $z = @(Find-RhMinhasConfiguracoes | Where-Object { -not $_.FullName.StartsWith($local, [StringComparison]::OrdinalIgnoreCase) })
+    if ($z.Count -eq 0) { return }
+    if (-not (Test-Path $local)) {
+        New-Item -ItemType Directory -Path $local -Force | Out-Null
+        # tem senha do Wi-Fi: tira a heranca (Usuarios nao leem), fica Administradores + SYSTEM
+        $null = & icacls.exe $local /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' 2>&1
+    }
+    Copy-Item -LiteralPath $z[0].FullName -Destination (Join-Path $local $z[0].Name) -Force
+    Write-RhLog "MinhasConfiguracoes: copiei $($z[0].Name) do pendrive."
+}
+
 # .reg so de chaves permitidas (placa por jogo, tema): nada de mexer no sistema
 function Import-RhRegSeguro([string]$Reg) {
     $txt = Get-Content -LiteralPath $Reg -Raw -ErrorAction SilentlyContinue
@@ -38,7 +54,7 @@ function Import-RhRegSeguro([string]$Reg) {
     return ($LASTEXITCODE -eq 0)
 }
 
-function Restore-RhMinhasConfiguracoes([string]$Zip) {
+function Restore-RhMinhasConfiguracoes([string]$Zip, [switch]$SoWifi) {
     Write-RhLog "Restaurando suas configurações de $Zip" 'Cyan'
     $tmp = Join-Path $env:TEMP ('RhWinOS-import-' + [guid]::NewGuid().ToString('N'))
     try { Expand-Archive -LiteralPath $Zip -DestinationPath $tmp -Force -ErrorAction Stop } catch {
@@ -56,6 +72,7 @@ function Restore-RhMinhasConfiguracoes([string]$Zip) {
         }
     }
     if ($n -gt 0) { Write-RhLog "  Wi-Fi: $n rede(s)" }
+    if ($SoWifi) { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue; return ($n -gt 0) }
 
     # Lossless Scaling (Settings.xml dentro de uma pasta "lossless")
     $ls = @($arqs | Where-Object { $_.Name -eq 'Settings.xml' -and $_.FullName -match '(?i)lossless' } | Select-Object -First 1)
@@ -101,6 +118,9 @@ function Restore-RhMinhasConfiguracoes([string]$Zip) {
         }
     }
     Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    # a copia local (com senhas do Wi-Fi) nao fica no PC depois de restaurada
+    $local = Join-Path $RhRaiz 'MinhasConfiguracoes'
+    if ($Zip.StartsWith($local, [StringComparison]::OrdinalIgnoreCase)) { Remove-Item -LiteralPath $Zip -Force -ErrorAction SilentlyContinue }
     return $true
 }
 
@@ -108,7 +128,7 @@ if ($MyInvocation.InvocationName -ne '.') {
     if ($PrimeiroBoot) {
         Set-RhLog 'PrimeiroBoot.log'
         if ((Get-RhEstado 'MinhasConfiguracoes') -eq 'ok') { exit 0 }
-        $z = Find-RhMinhasConfiguracoes
+        $z = @(Find-RhMinhasConfiguracoes)
         if ($z.Count -gt 0) { $null = Restore-RhMinhasConfiguracoes $z[0].FullName; Set-RhEstado 'MinhasConfiguracoes' 'ok' }
         exit 0
     }

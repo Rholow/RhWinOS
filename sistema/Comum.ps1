@@ -592,7 +592,7 @@ function Remove-RhKiller {
     try {
         # so os componentes de software do pacote Killer (NUNCA o driver de rede: classe Net fica)
         Get-WindowsDriver -Online -ErrorAction Stop | Where-Object {
-            $_.ClassName -in @('SoftwareComponent', 'Extension') -and (("$($_.ProviderName)" -match '(?i)rivet|killer') -or ("$($_.OriginalFileName)" -match '(?i)killernetwork'))
+            $_.ClassName -eq 'SoftwareComponent' -and (("$($_.ProviderName)" -match '(?i)rivet|killer') -or ("$($_.OriginalFileName)" -match '(?i)\\killer[^\\]*\.inf$'))
         } | ForEach-Object {
             $n++
             $inf = Split-Path -Leaf $_.Driver
@@ -666,8 +666,8 @@ function Get-RhWinget([int]$Tentativas = 40) {
     return $null
 }
 
-# codigos da winget que contam como "ok": 0, ja instalado, sem atualizacao aplicavel
-$RhWingetOk = @(0, -1978335189, -1978335135, -1978335212)
+# codigos da winget que contam como "ok": 0, sem atualizacao aplicavel (0x8A15002B), ja instalado (0x8A150061)
+$RhWingetOk = @(0, -1978335189, -1978335135)
 
 # ---------------------------------------------------------------------
 # GitHub (ultimo release) e instalador sem janela

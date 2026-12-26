@@ -154,7 +154,7 @@ function Test-RhAppKit([string]$Nome) {
     switch ($Nome) {
         'Winhance'  { return (Test-Path (Join-Path $env:ProgramFiles 'Winhance\Winhance.exe')) -or (@(Get-RhProgramasInstalados | Where-Object { $_.DisplayName -match '(?i)^Winhance' }).Count -gt 0) }
         'HelixSR'   { return (@(Get-RhProgramasInstalados | Where-Object { $_.DisplayName -match '(?i)helix\s*sr' }).Count -gt 0) -or
-                             (@(Get-ChildItem -Path (Join-Path $env:ProgramFiles 'HelixSR*'), (Join-Path $env:LOCALAPPDATA 'Programs\HelixSR*') -Filter '*.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).Count -gt 0) }
+                             (@(Get-ChildItem -Path (Join-Path $env:ProgramFiles 'HelixSR*'), (Join-Path $env:LOCALAPPDATA 'Programs\HelixSR*') -Include '*.exe', '*.ps1', '*.bat', '*.cmd' -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).Count -gt 0) }
         'SCSKiller' { return (@(Get-RhProgramasInstalados | Where-Object { $_.DisplayName -match '(?i)scskiller' }).Count -gt 0) -or
                              (@(Get-ChildItem -Path (Join-Path $env:ProgramFiles 'SCSKiller*'), (Join-Path $env:LOCALAPPDATA 'Programs\SCSKiller*') -Filter '*.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1).Count -gt 0) }
         'NvidiaApp' { return (@(Get-RhProgramasInstalados | Where-Object { $_.DisplayName -match '(?i)^NVIDIA app' }).Count -gt 0) -or
@@ -218,7 +218,7 @@ function Install-RhNvidiaApp {
         Remove-Item $arq -Force -ErrorAction SilentlyContinue
         return $false
     }
-    $c = Invoke-RhComTempo -Arquivo $arq -Argumentos '-s -noreboot -noeula -nofinish -nosplash' -Minutos 30
+    $c = Invoke-RhComTempo -Arquivo $arq -Argumentos '-s -noreboot -noeula' -Minutos 30
     Write-RhLog "NVIDIA App: instalador terminou com código $c."
     Remove-Item $arq -Force -ErrorAction SilentlyContinue
     return (Test-RhAppKit 'NvidiaApp')
@@ -268,7 +268,7 @@ function Install-RhApps([switch]$Forcar) {
         if (-not (Test-RhItemPendente $chave -Forcar:$Forcar)) { continue }
         Write-RhLog "Instalando $nome..." 'Cyan'
         $ok = $false
-        try { $ok = Install-RhApp $nome } catch { Write-RhLog "$nome : $($_.Exception.Message)" 'Red' }
+        try { $ok = (Install-RhApp $nome) -and (Test-RhAppKit $nome) } catch { Write-RhLog "$nome : $($_.Exception.Message)" 'Red' }
         Write-RhLog ("  {0}: {1}" -f $nome, $(if ($ok) { 'OK' } else { 'falhou' })) $(if ($ok) { 'Green' } else { 'Yellow' })
         Set-RhItemResultado $chave $ok
     }

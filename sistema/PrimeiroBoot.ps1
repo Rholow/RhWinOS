@@ -31,7 +31,7 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 # tela acesa e PC acordado enquanto prepara (ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED)
 try {
     Add-Type -Namespace RhWin -Name Energia -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
-    $null = [RhWin.Energia]::SetThreadExecutionState([uint32]'0x80000003')
+    $null = [RhWin.Energia]::SetThreadExecutionState([uint32]2147483651)
 } catch {}
 
 function Test-RhInternet {
@@ -45,7 +45,7 @@ function Test-RhInternet {
 }
 
 function Exit-RhPrimeiroBoot([int]$Codigo = 0) {
-    try { $null = [RhWin.Energia]::SetThreadExecutionState([uint32]'0x80000000') } catch {}
+    try { $null = [RhWin.Energia]::SetThreadExecutionState([uint32]2147483648) } catch {}
     try { $mutex.ReleaseMutex() } catch {}
     exit $Codigo
 }
@@ -75,6 +75,9 @@ if ((Get-RhEstado 'Concluido') -eq 1) {
     Exit-RhPrimeiroBoot 0
 }
 
+# backup MinhasConfiguracoes do pendrive: copia ja (o pendrive pode ser tirado durante o 1o boot)
+try { Copy-RhMinhasConfiguracoesLocal } catch {}
+
 # bateria fraca: pede o carregador (o 1o boot baixa e instala bastante coisa)
 try {
     $bat = @(Get-CimInstance Win32_Battery -ErrorAction Stop)
@@ -87,7 +90,12 @@ try {
 if (-not (Test-RhInternet)) {
     Write-RhLog 'Sem internet. Conecte o Wi-Fi ou o cabo: vou esperar até 15 minutos.' 'Yellow'
     # Wi-Fi salvo no backup (MinhasConfiguracoes no pendrive) ajuda a conectar sozinho
-    try { $z = Find-RhMinhasConfiguracoes; if ($z.Count -gt 0 -and (Get-RhEstado 'MinhasConfiguracoes') -ne 'ok') { $null = Restore-RhMinhasConfiguracoes $z[0].FullName; Set-RhEstado 'MinhasConfiguracoes' 'ok' } } catch {}
+    try {
+        $z = @(Find-RhMinhasConfiguracoes)
+        if ($z.Count -gt 0 -and (Get-RhEstado 'MinhasConfiguracoes') -ne 'ok') {
+            if (Restore-RhMinhasConfiguracoes $z[0].FullName -SoWifi) { Start-Sleep -Seconds 20 }
+        }
+    } catch {}
     if (-not (Test-RhInternet)) { try { Start-Process 'ms-settings:network-wifi' } catch {} }
     $limite = (Get-Date).AddMinutes(15)
     while ((Get-Date) -lt $limite -and -not (Test-RhInternet)) { Start-Sleep -Seconds 15 }
@@ -124,7 +132,7 @@ if (-not (Get-RhEstado 'AjustesCompletosBuild')) {
 # ---- 8. suas configuracoes (MinhasConfiguracoes\*.zip no pendrive) ----
 if ((Get-RhEstado 'MinhasConfiguracoes') -ne 'ok') {
     try {
-        $z = Find-RhMinhasConfiguracoes
+        $z = @(Find-RhMinhasConfiguracoes)
         if ($z.Count -gt 0) { $null = Restore-RhMinhasConfiguracoes $z[0].FullName }
         else { Write-RhLog 'MinhasConfiguracoes: nenhum .zip encontrado (ok).' }
         Set-RhEstado 'MinhasConfiguracoes' 'ok'
@@ -155,7 +163,7 @@ if ($gpuOk -and $lojaOk -and $compOk -and $appsOk) {
     $extra = ''
     if ($falhas.Count -gt 0) { $extra = "`n`nNão deu para instalar: $($falhas -join ', '). Use 'Instalar o que faltou' na pasta 'RhWinOS - Ajustes'." }
     $r = Show-RhAviso ("O RhWinOS terminou de preparar o PC (driver de vídeo, componentes dos jogos, Xbox e apps).{0}`n`nReiniciar agora para concluir?`n`nDepois, abra 'Verificar RhWinOS' na área de trabalho." -f $extra) 'RhWinOS pronto' (4 + 64)
-    try { $null = [RhWin.Energia]::SetThreadExecutionState([uint32]'0x80000000') } catch {}
+    try { $null = [RhWin.Energia]::SetThreadExecutionState([uint32]2147483648) } catch {}
     try { $mutex.ReleaseMutex() } catch {}
     if ($r -eq 6) { Restart-Computer -Force }
 } else {
