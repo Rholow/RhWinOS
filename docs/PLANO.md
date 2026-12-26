@@ -41,11 +41,16 @@ GitHub Actions e publicada no Release em partes de 1,9 GB + `JUNTAR.bat` + `LEIA
 - [ ] **BLOQUEIO:** a ISO no Google Drive **não está pública** (só o dono tem acesso; o link pede login).
       O conector do Drive não tem permissão para mudar isso. O Rholow precisa abrir o arquivo no Drive >
       Compartilhar > Acesso geral > **"Qualquer pessoa com o link"** (Leitor) e rodar o workflow.
-- [ ] Validar o processo inteiro no Actions com `fonte=avaliacao`.
+- [x] 1ª execução no Actions (push, `fonte=drive`, run 51976438663): ADK/oscdimg instalou, escolheu o D:
+      (219,9 GB livres; o C: só tem ~25 GB) e parou no download com a mensagem clara do "Qualquer pessoa com o link".
+- [x] Pasta temporária (DISM/gdown) movida para o disco de trabalho (`<trabalho>\temp`), por causa do C: pequeno.
+- [ ] Validar o processo inteiro no Actions com `fonte=avaliacao` (run 51976496525, no ramo
+      `claude/dreamy-wright-9nq5q2`, em andamento). Depois apagar o Release rascunho `validacao-*`.
 - [ ] Rodar com `fonte=drive` e publicar o Release final.
 
 ## Próximo passo
-1. Acompanhar a execução no Actions, corrigir o que falhar.
+1. Acompanhar a validação (run 51976496525), corrigir o que falhar e rodar de novo:
+   `gh api -X POST repos/Rholow/RhWinOS/actions/workflows/469370311/dispatches -f ref=claude/dreamy-wright-9nq5q2 -f 'inputs[fonte]=avaliacao'`
 2. Quando o link do Drive estiver público: rodar `fonte=drive`, conferir o Release.
 3. Rholow faz o teste final (`docs/TESTE_FINAL.md`).
 

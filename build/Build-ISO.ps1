@@ -33,7 +33,10 @@ $NomeIso  = "RhWinOS-Generico_$Data.iso"
 $IsoFinal = Join-Path $Trabalho $NomeIso
 $TamParte = 1900MB    # 1,9 GB por parte (limite do Release: 2 GB)
 
-foreach ($d in @($Trabalho, $Logs, $Saida)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+$Temp     = Join-Path $Trabalho 'temp'
+foreach ($d in @($Trabalho, $Logs, $Saida, $Temp)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+# DISM e o gdown usam a pasta temporaria: fica no disco de trabalho (o C: do runner tem pouco espaco)
+$env:TEMP = $Temp; $env:TMP = $Temp
 Start-Transcript -Path (Join-Path $Logs 'build.log') -Force | Out-Null
 
 $script:Relogio = [Diagnostics.Stopwatch]::StartNew()
